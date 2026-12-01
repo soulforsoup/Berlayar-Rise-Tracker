@@ -5,9 +5,9 @@ window.BR_STATE={
     "queue": 462,
     "ethnicity": "Chinese",
     "minFloor": 12,
-    "lastChecked": "2026-11-30T21:59:41+08:00",
-    "unitsAsOf": "2026-11-30",
-    "note": "30 Nov 2026 complete community sheet figures: 339 queue numbers called, 315 flats booked, 24 cumulative drop-outs; all 988 price and availability cells reconciled.",
+    "lastChecked": "2026-12-01T18:37:00+08:00",
+    "unitsAsOf": "2026-12-01",
+    "note": "1 Dec 2026 complete community sheet figures: 357 queue numbers called, 333 flats booked, 24 cumulative drop-outs; all 988 price and availability cells reconciled.",
     "targetStacks": [
       "201A-141",
       "201A-143",
@@ -559,6 +559,13 @@ window.BR_STATE={
       "taken": 315,
       "appts": 18,
       "source": "Completed 30 Nov 2026 Queue log and matching colour-coded booked flats"
+    },
+    {
+      "d": "2026-12-01",
+      "last": 357,
+      "taken": 333,
+      "appts": 18,
+      "source": "Completed 1 Dec 2026 Queue log and matching colour-coded booked flats"
     }
   ],
   "blockHistory": [
@@ -693,6 +700,18 @@ window.BR_STATE={
         "201B": 83,
         "204A": 68,
         "204B": 55
+      }
+    },
+    {
+      "d": "2026-12-01",
+      "src": "4-Room Price Chart, 1 Dec 2026 booked units",
+      "taken": {
+        "201A": 65,
+        "200B": 20,
+        "200A": 40,
+        "201B": 83,
+        "204A": 69,
+        "204B": 56
       }
     }
   ],

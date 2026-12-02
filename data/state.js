@@ -5,9 +5,9 @@ window.BR_STATE={
     "queue": 462,
     "ethnicity": "Chinese",
     "minFloor": 12,
-    "lastChecked": "2026-12-01T18:37:00+08:00",
-    "unitsAsOf": "2026-12-01",
-    "note": "1 Dec 2026 complete community sheet figures: 357 queue numbers called, 333 flats booked, 24 cumulative drop-outs; all 988 price and availability cells reconciled.",
+    "lastChecked": "2026-12-02T12:53:00+08:00",
+    "unitsAsOf": "2026-12-02",
+    "note": "Provisional 2 Dec lunchtime grid: 342 booked, 646 available (+9 bookings since 1 Dec). Queue 375 is listed for today (18 appointments), not verified as called yet. Last completed queue log: 1 Dec, queue 357, 333 booked, 24 confirmed cumulative drop-outs. Today's drop-outs are unknown. Queue-based forecasts retain the last completed queue log and may be conservative until today's figures reconcile.",
     "targetStacks": [
       "201A-141",
       "201A-143",
@@ -713,6 +713,19 @@ window.BR_STATE={
         "204A": 69,
         "204B": 56
       }
+    },
+    {
+      "d": "2026-12-02",
+      "src": "4-Room Price Chart, 2 Dec 2026 lunchtime provisional grid",
+      "taken": {
+        "201A": 69,
+        "200B": 22,
+        "200A": 42,
+        "201B": 83,
+        "204A": 70,
+        "204B": 56
+      },
+      "provisional": true
     }
   ],
   "quotaSnap": {

@@ -173,6 +173,16 @@ a{color:var(--accent)}
 #demand .body{width:100%;min-width:0}
 #demand .scroll{display:block;width:100%;max-width:100%;min-width:0;overflow-x:auto}
 
+/* Compact observed-demand summary, not a forecast. */
+.answers .demand-summary{grid-column:1/-1;min-width:0;max-width:100%;border-top:1px solid var(--line);padding-top:14px;margin-top:12px;display:flex;flex-direction:column;gap:7px}
+.answers .ans:nth-child(2){border-bottom:0;padding-bottom:0}
+.ds-table{table-layout:fixed;width:100%;font-size:14px}
+.ds-table th,.ds-table td{padding:8px 4px;white-space:normal;overflow-wrap:anywhere;text-align:right}
+.ds-table th:first-child,.ds-table td:first-child{width:26%;text-align:left;padding-left:0}
+.ds-table th{font-size:11.5px;line-height:1.25}
+.ds-table td:last-child{font-weight:700;color:var(--accent)}
+.ds-table tr:last-child td{border-top:1px solid var(--line);font-weight:700}
+@media(max-width:480px){.ds-table{font-size:13px}.ds-table th{font-size:11px}.answers .demand-summary{padding-top:12px;margin-top:9px}}
 </style>
 </head>
 <body>
@@ -191,8 +201,12 @@ a{color:var(--accent)}
 <section class="card answers" aria-label="Summary">
   <div class="ans lead"><span class="k" id="appt-label">Est. appointment</span><span class="v" id="t-appt"></span><span class="s" id="t-appt-s"></span></div>
   <div class="ans"><span class="k">Modelled pick</span><span class="v" id="t-pick">…</span><span class="s" id="t-pick-s">Working it out…</span></div>
-  <div class="ans"><span class="k" id="t-chance-k">Floor 12+ in your preferred stacks</span><span class="v" id="t-chance">…</span><span class="s" id="t-chance-s">Working it out…</span></div>
-  <div class="ans"><span class="k">Units left at your turn</span><span class="v" id="t-left"></span><span class="s" id="t-left-s"></span></div>
+  <div class="demand-summary">
+    <h3>Demand for your preferred stacks</h3>
+    <p class="small muted" id="ds-date"></p>
+    <table class="ds-table"><thead><tr><th scope="col">Stack</th><th scope="col">New<br>bookings</th><th scope="col">Taken<br>within criteria</th><th scope="col">Left<br>within criteria</th></tr></thead><tbody id="ds-rows"></tbody></table>
+    <p class="small muted" id="ds-note"></p>
+  </div>
 </section>
 
 <details class="card sec" id="land" open>
@@ -383,7 +397,7 @@ function runModel(done){
   try{var c=JSON.parse(localStorage.getItem('br-model-v7')||'null');if(c&&c.sig===sig){R=c.R;return done()}}catch(e){}
   var runs=[],i=0,LAMS=BRModel.LAMS;
   (function step(){
-    if(i<LAMS.length){$('t-chance-s').textContent='Working it out, step '+(i+1)+' of '+LAMS.length+'…';setTimeout(function(){runs.push(BRModel.runLambda(ctx,LAMS[i++]));step()},30)}
+    if(i<LAMS.length){$('t-pick-s').textContent='Working it out, step '+(i+1)+' of '+LAMS.length+'…';setTimeout(function(){runs.push(BRModel.runLambda(ctx,LAMS[i++]));step()},30)}
     else{R=BRModel.combine(runs);try{localStorage.setItem('br-model-v7',JSON.stringify({sig:sig,R:R}))}catch(e){}done()}
   })();
 }
@@ -399,14 +413,40 @@ var lc=/^(\d+)-(\d+)-(\d+)T(\d+):(\d+)/.exec(S.meta.lastChecked||'');
 $('stamp').textContent='Sheet figures to '+fd(L.d)+(lc?' · last checked '+(+lc[3])+' '+MON[lc[2]-1]+', '+((+lc[4]+11)%12+1)+':'+lc[5]+(+lc[4]<12?' am':' pm')+' SGT':'')+(S.meta.note?' · '+S.meta.note:'');
 var minFloor=S.meta.minFloor||2,curBlock=null;
 function row(main,sub,fig,figSub,extra){var r=el('div','row'),m=el('div','m');m.appendChild(el('b',null,main));if(extra)m.appendChild(extra);(Array.isArray(sub)?sub:[sub]).forEach(function(s){if(s)m.appendChild(el('span',null,s))});r.appendChild(m);if(fig!=null){var f=el('div','f',fig);if(figSub)f.appendChild(el('small',null,figSub));r.appendChild(f)}return r}
+
+/* Live summary uses current unit grid and latest earlier historical snapshot. */
+function demandSummaryData(U,S,minFloor){
+  var ids=S.meta.targetStacks||[],budget=S.meta.prefs.budget,d=U.asOf||S.meta.unitsAsOf;
+  var prev=(S.stackHistory||[]).filter(function(h){return h.d<d&&!h.provisional&&Array.isArray(h.booked)}).sort(function(a,b){return b.d.localeCompare(a.d)})[0];
+  var before=prev?new Set(prev.booked):null,history=S.blockHistory||[],latest=history.find(function(h){return h.d===d}),queue=S.queueLog||[];
+  var dates=queue.filter(function(h){return prev&&h.d>prev.d&&h.d<=d}).map(function(h){return h.d});
+  if(latest&&latest.provisional&&dates.indexOf(d)<0)dates.push(d);
+  var daily=!!prev&&dates.length===1&&dates[0]===d;
+  var rows=ids.map(function(id){
+    var all=U.units.filter(function(u){return u.b+'-'+u.s===id}),qual=all.filter(function(u){return u.p<=budget&&u.f>=minFloor});
+    function delta(items){return before?items.reduce(function(n,u){return n+Number(!!u.t)-Number(before.has(u.b+'-'+u.s+'-'+u.f))},0):null}
+    return {id:id,booked:delta(all),qualified:delta(qual),left:qual.filter(function(u){return !u.t}).length};
+  });
+  return {d:d,prev:prev&&prev.d,daily:daily,provisional:!!(latest&&latest.provisional),rows:rows,budget:budget,minFloor:minFloor};
+}
+function drawDemandSummary(){
+  var data=demandSummaryData(U,S,minFloor),tb=$('ds-rows');tb.textContent='';
+  var when=data.daily?fd(data.d):data.prev?fd(data.prev)+'–'+fd(data.d)+' (net change)':fd(data.d);
+  $('ds-date').textContent=when+(data.provisional?' · provisional':'')+' · floor '+data.minFloor+'+ · ≤ $'+data.budget.toLocaleString('en-SG');
+  var total={booked:0,qualified:0,left:0};
+  data.rows.forEach(function(r){
+    var tr=el('tr'),name=r.id.split('-').pop();[name,r.booked==null?'—':r.booked,r.qualified==null?'—':r.qualified,r.left].forEach(function(v){tr.appendChild(el('td',null,v))});tb.appendChild(tr);
+    total.booked+=r.booked||0;total.qualified+=r.qualified||0;total.left+=r.left;
+  });
+  var tr=el('tr');['Total',data.prev?total.booked:'—',data.prev?total.qualified:'—',total.left].forEach(function(v){tr.appendChild(el('td',null,v))});tb.appendChild(tr);
+  $('ds-note').textContent=(data.prev?'New bookings are net changes across all floors and prices. ': 'No earlier verified unit snapshot for comparison. ')+ 'Availability is physical, subject to ethnic quotas.';
+}
+
 function tiles(){
   $('appt-label').textContent=actualAppt?'Your appointment':'Est. appointment';
   $('t-appt').textContent=fd(apptDate,true);
   $('t-appt-s').textContent=actualAppt?'3:15 pm · Date and time reported by you':called?'Your number has been called.':'Community-based estimate; not an HDB confirmation.';
-  $('t-chance-k').textContent='Free AND Chinese-eligible, floor '+minFloor+'+ in your preferred stacks';
-  if(R){var rg=R.jointRange[minFloor];$('t-chance').textContent=pct(R.jointChance[minFloor]);$('t-chance-s').textContent='Physically free: '+pct(R.chance[minFloor])+'. Eligible sensitivity: '+pct(rg[0])+' to '+pct(rg[1])+' (70–95% assumed Chinese shares).'}
-  $('t-left').textContent='≈'+Math.round(leftCur);
-  $('t-left-s').textContent='Between '+leftWorst+' and '+Math.round(leftRh)+', depending on drop-outs.';
+  drawDemandSummary();
   var tp=topPicks(1)[0];
   if(tp){$('t-pick').textContent=fl(tp.u.f)+'-'+tp.u.s;$('t-pick-s').textContent='Blk '+tp.u.b+' · $'+tp.u.p.toLocaleString('en-SG')+' · '+pct(R.pick[tp.key])+' modelled selection (assumed 86% Chinese share).'}
   else if(R){$('t-pick').textContent='None';$('t-pick-s').textContent='No unit in your order is projected to be free.'}

@@ -166,6 +166,13 @@ a{color:var(--accent)}
   th,td{padding:9px 7px}
 }
 
+
+/* Demand filters must never use the intrinsic width of the longest option. */
+#demand label.opt{display:grid;grid-template-columns:minmax(0,1fr);align-items:start;justify-content:stretch;gap:5px;width:100%;min-width:0;max-width:100%}
+#demand label.opt select{display:block;box-sizing:border-box;width:100%;min-width:0;max-width:100%;font-size:16px}
+#demand .body{width:100%;min-width:0}
+#demand .scroll{display:block;width:100%;max-width:100%;min-width:0;overflow-x:auto}
+
 </style>
 </head>
 <body>
@@ -221,13 +228,13 @@ a{color:var(--accent)}
   <div class="body">
     <p class="small muted">Net new bookings are a proxy for realised demand, not buyer intentions. Darker cells mean more bookings. * Provisional. Earlier multi-day gaps are grouped, not allocated to invented dates.</p>
     <h3>Daily block bookings</h3><p class="small muted scroll-hint">Swipe tables sideways to see earlier or later dates; block labels stay visible.</p>
-    <label class="opt" for="demand-mode">Measure <select id="demand-mode"><option value="count">New bookings</option><option value="share">Share of period bookings</option><option value="rate">Share of starting availability</option></select></label>
+    <label class="opt" for="demand-mode">Measure <select id="demand-mode"><option value="count">New bookings</option><option value="share">% of bookings</option><option value="rate">% of starting supply</option></select></label>
     <div class="scroll" tabindex="0" role="region" aria-label="Scrollable data table"><table class="heat" id="demand-block"><thead></thead><tbody></tbody></table></div>
     <h3>Rolling three selection days</h3>
     <p class="small muted" id="demand-roll-note"></p>
     <div class="scroll" tabindex="0" role="region" aria-label="Scrollable data table"><table class="heat" id="demand-roll"><thead></thead><tbody></tbody></table></div>
     <h3>Preferred stack bookings</h3>
-    <label class="opt" for="demand-stack-mode">Scope <select id="demand-stack-mode"><option value="all">All floors and prices</option><option value="budget">Within your budget and floor minimum</option></select></label>
+    <label class="opt" for="demand-stack-mode">Scope <select id="demand-stack-mode"><option value="all">All floors and prices</option><option value="budget">Within budget + min. floor</option></select></label>
     <p class="small muted" id="demand-stack-note"></p>
     <div class="scroll" tabindex="0" role="region" aria-label="Scrollable data table"><table class="heat" id="demand-stack"><thead></thead><tbody></tbody></table></div>
     <h3>Latest block availability</h3>

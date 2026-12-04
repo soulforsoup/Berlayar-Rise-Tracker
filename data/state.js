@@ -9,19 +9,18 @@ window.BR_STATE={
     "unitsAsOf": "2026-12-04",
     "note": "Provisional 4 Dec 2026 grid checked at 15:57 SGT: 375 booked, 613 available (+9 bookings since 3 Dec). Queue 412 is listed for today (18 appointments), not verified as called yet. Last completed queue log: 3 Dec, queue 394, 366 booked, 28 confirmed cumulative drop-outs. Today's drop-outs are unknown. Queue-based forecasts retain the last completed queue log until today's figures reconcile.",
     "targetStacks": [
-      "201A-141",
-      "201A-143",
-      "200A-109",
       "200A-111",
+      "200A-109",
+      "200B-127",
       "200B-125",
-      "200B-127"
+      "201A-143"
     ],
     "prefs": {
       "budget": 751600,
       "groups": [
         {
           "id": "six",
-          "label": "Your top six: 141, 143, 109, 111, 125, 127 (floor 12+)"
+          "label": "Your top five: 111, 109, 127, 125, 143 (floor 12+)"
         },
         {
           "id": "backup",
@@ -40,33 +39,18 @@ window.BR_STATE={
           "label": "Floors 11 and below"
         }
       ],
-      "note": "Preference order updated 25 Nov 2026: 201A-141, 201A-143, 200A-109, 200A-111, 200B-125, 200B-127; all six ranked by stack first, floors 12+ within the existing S$751,600 budget and with previously specified floor orders retained. Your prior six target stacks follow as backups, then the other previously ranked stacks, then lower floors. Physical availability and Chinese eligibility are estimates.",
+      "note": "Preference order updated 4 Dec 2026: 200A-111, 200A-109, 200B-127, 200B-125, 201A-143; all five ranked by stack first, floors 12+ within the existing S$751,600 budget and with previously specified floor orders retained. Prior backup stacks and other previously ranked stacks follow, then lower floors. Stack 141 is no longer a primary preference and remains only a last-resort low-floor fallback. Physical availability and Chinese eligibility are estimates.",
       "steps": [
         {
           "grp": "six",
           "stacks": [
-            "201A-141"
+            "200A-111"
           ],
           "min": 12,
           "floors": [
-            30,
-            28,
-            27,
-            26,
+            25,
             24,
             23
-          ]
-        },
-        {
-          "grp": "six",
-          "stacks": [
-            "201A-143"
-          ],
-          "min": 12,
-          "floors": [
-            30,
-            28,
-            27
           ]
         },
         {
@@ -84,7 +68,7 @@ window.BR_STATE={
         {
           "grp": "six",
           "stacks": [
-            "200A-111"
+            "200B-127"
           ],
           "min": 12,
           "floors": [
@@ -108,13 +92,13 @@ window.BR_STATE={
         {
           "grp": "six",
           "stacks": [
-            "200B-127"
+            "201A-143"
           ],
           "min": 12,
           "floors": [
-            25,
-            24,
-            23
+            30,
+            28,
+            27
           ]
         },
         {
@@ -397,12 +381,11 @@ window.BR_STATE={
         {
           "grp": "low",
           "stacks": [
-            "201A-141",
-            "201A-143",
-            "200A-109",
             "200A-111",
-            "200B-125",
+            "200A-109",
             "200B-127",
+            "200B-125",
+            "201A-143",
             "201B-149",
             "201B-151",
             "204A-100",
@@ -420,7 +403,8 @@ window.BR_STATE={
             "200B-131",
             "200B-129",
             "204B-120",
-            "201B-153"
+            "201B-153",
+            "201A-141"
           ],
           "max": 11
         }

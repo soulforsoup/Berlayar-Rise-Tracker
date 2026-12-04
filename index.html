@@ -127,6 +127,7 @@ ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:10px}
 a{color:var(--accent)}
 @media (min-width:620px){.answers{display:grid;grid-template-columns:1fr 1fr;column-gap:32px}.ans:nth-child(-n+2){padding-top:0}.ans:nth-last-child(-n+2){border-bottom:0;padding-bottom:0}}
 @media (prefers-reduced-motion:reduce){.tip,.chev{transition:none}}
+.heat{border-collapse:separate;border-spacing:3px;min-width:max-content}.heat td,.heat th{border:0;text-align:center;padding:7px 9px;white-space:nowrap}.heat th:first-child,.heat td:first-child{position:sticky;left:0;background:var(--surface);z-index:1;text-align:left;font-weight:600}.heat td[data-value]{background:color-mix(in srgb,var(--accent) var(--heat,0%),var(--surface));color:var(--ink);border-radius:5px;border:1px solid var(--line)}.heat .gap{color:var(--muted)}
 </style>
 </head>
 <body>
@@ -145,7 +146,7 @@ a{color:var(--accent)}
 <section class="card answers" aria-label="Summary">
   <div class="ans lead"><span class="k" id="appt-label">Est. appointment</span><span class="v" id="t-appt"></span><span class="s" id="t-appt-s"></span></div>
   <div class="ans"><span class="k">Modelled pick</span><span class="v" id="t-pick">…</span><span class="s" id="t-pick-s">Working it out…</span></div>
-  <div class="ans"><span class="k" id="t-chance-k">Floor 12+ in your six stacks</span><span class="v" id="t-chance">…</span><span class="s" id="t-chance-s">Working it out…</span></div>
+  <div class="ans"><span class="k" id="t-chance-k">Floor 12+ in your preferred stacks</span><span class="v" id="t-chance">…</span><span class="s" id="t-chance-s">Working it out…</span></div>
   <div class="ans"><span class="k">Units left at your turn</span><span class="v" id="t-left"></span><span class="s" id="t-left-s"></span></div>
 </section>
 
@@ -177,22 +178,22 @@ a{color:var(--accent)}
   </div>
 </details>
 
-<details class="card sec" id="mine">
-  <summary><span class="t"><h2>Your six stacks</h2><span class="hint" id="h-mine"></span></span><i class="chev" aria-hidden="true"></i></summary>
+<details class="card sec" id="demand" open>
+  <summary><span class="t"><h2>Demand trends</h2><span class="hint" id="h-demand"></span></span><i class="chev" aria-hidden="true"></i></summary>
   <div class="body">
-    <p id="m-lead">Working it out…</p>
-    <div class="rows" id="m-rows"></div>
-    <h3>If you would go lower or higher</h3>
-    <div class="rows" id="m-floors"></div>
-    <details class="more"><summary>Why the range is wide</summary><p id="m-note"></p></details>
-  </div>
-</details>
-
-<details class="card sec" id="blocks">
-  <summary><span class="t"><h2>Blocks now and at your turn</h2><span class="hint" id="h-blocks"></span></span><i class="chev" aria-hidden="true"></i></summary>
-  <div class="body">
-    <div class="rows" id="blk-rows"></div>
-    <details class="more"><summary>How the Chinese quota is worked out</summary><p id="blk-note"></p></details>
+    <p class="small muted">Net new bookings are a proxy for realised demand, not buyer intentions. Darker cells mean more bookings. * Provisional. Earlier multi-day gaps are grouped, not allocated to invented dates.</p>
+    <h3>Daily block bookings</h3>
+    <label class="opt" for="demand-mode">Measure <select id="demand-mode"><option value="count">New bookings</option><option value="share">Share of period bookings</option><option value="rate">Share of starting availability</option></select></label>
+    <div class="scroll"><table class="heat" id="demand-block"><thead></thead><tbody></tbody></table></div>
+    <h3>Rolling three selection days</h3>
+    <p class="small muted" id="demand-roll-note"></p>
+    <div class="scroll"><table class="heat" id="demand-roll"><thead></thead><tbody></tbody></table></div>
+    <h3>Preferred stack bookings</h3>
+    <label class="opt" for="demand-stack-mode">Scope <select id="demand-stack-mode"><option value="all">All floors and prices</option><option value="budget">Within your budget and floor minimum</option></select></label>
+    <p class="small muted" id="demand-stack-note"></p>
+    <div class="scroll"><table class="heat" id="demand-stack"><thead></thead><tbody></tbody></table></div>
+    <h3>Latest block availability</h3>
+    <div class="scroll"><table id="demand-supply"><thead><tr><th>Block</th><th>Booked</th><th>Left</th><th>Booked %</th></tr></thead><tbody></tbody></table></div>
   </div>
 </details>
 
@@ -237,7 +238,7 @@ a{color:var(--accent)}
 <details class="card sec" id="appts">
   <summary><span class="t"><h2>Appointment dates shared so far</h2><span class="hint" id="h-appts"></span></span><i class="chev" aria-hidden="true"></i></summary>
   <div class="body">
-    <div class="scroll"><table id="ap-table"><thead><tr><th>Queue</th><th>Appointment</th><th>Time</th><th>SMS date (if known)</th></tr></thead><tbody></tbody></table></div>
+    <div class="scroll"><table id="ap-table"><thead><tr><th>Flat type</th><th>Queue</th><th>Appointment</th><th>Time</th><th>Report date (if known)</th></tr></thead><tbody></tbody></table></div>
     <p class="small muted" id="ap-note"></p>
   </div>
 </details>
@@ -291,7 +292,7 @@ var lastQ=L.last,taken=L.taken,drops=lastQ-taken,dRate=lastQ?drops/lastQ:0;
 var total=U.units.length,pace=L.appts||15;
 var reports=S.appts||[];
 function qRange(q){var m=/^(\d+)x$/i.exec(q);return m?[+m[1]*10,+m[1]*10+9]:[+q,+q]}
-var latestReport=reports.reduce(function(best,a){return !best||qRange(a.q)[1]>qRange(best.q)[1]?a:best},null);
+var latestReport=reports.reduce(function(best,a){return !best||qRange(a.q)[1]>qRange(best.q)[1]||(qRange(a.q)[1]===qRange(best.q)[1]&&(a.date+' '+(a.time||''))>(best.date+' '+(best.time||'')))?a:best},null);
 var latestBand=latestReport?qRange(latestReport.q):[lastQ,lastQ];
 var recentPace=20; /* approximate rate from community reports, not booked units */
 var blocks=U.blocks.map(function(b){return b.block});
@@ -357,7 +358,7 @@ function tiles(){
   $('appt-label').textContent=actualAppt?'Your appointment':'Est. appointment';
   $('t-appt').textContent=fd(apptDate,true);
   $('t-appt-s').textContent=actualAppt?'3:15 pm · Date and time reported by you':called?'Your number has been called.':'Community-based estimate; not an HDB confirmation.';
-  $('t-chance-k').textContent='Free AND Chinese-eligible, floor '+minFloor+'+ in your six stacks';
+  $('t-chance-k').textContent='Free AND Chinese-eligible, floor '+minFloor+'+ in your preferred stacks';
   if(R){var rg=R.jointRange[minFloor];$('t-chance').textContent=pct(R.jointChance[minFloor]);$('t-chance-s').textContent='Physically free: '+pct(R.chance[minFloor])+'. Eligible sensitivity: '+pct(rg[0])+' to '+pct(rg[1])+' (70–95% assumed Chinese shares).'}
   $('t-left').textContent='≈'+Math.round(leftCur);
   $('t-left-s').textContent='Between '+leftWorst+' and '+Math.round(leftRh)+', depending on drop-outs.';
@@ -380,19 +381,6 @@ function drawLand(){
   $('h-land').textContent=t0?'Most likely Blk '+t0.u.b+' '+fl(t0.u.f)+'-'+t0.u.s:'';
   $('l-note').textContent=(S.meta.prefs.note||'')+' The reported quota snapshot matches 27 Nov bookings; 86% of those bookings were Chinese. Future shares of 70%, 86% and 95% are sensitivity assumptions, not known future proportions.';
 }
-function drawMine(){
-  var bs=$('m-rows'),bf=$('m-floors');bs.textContent='';bf.textContent='';
-  TARGETS.forEach(function(id){var st=stacks[id],free=st.units.filter(function(u){return !u.t&&u.f>=minFloor}).length,ps=R&&R.perStack[id];
-    bs.appendChild(row('Blk '+st.b+' · '+st.s,[free+' physically free now on floor '+minFloor+'+',ps?'Physically free at your turn: '+pct(ps.chance[minFloor]):null],ps?pct(ps.joint[minFloor]):'…','free AND Chinese-eligible'))});
-  if(!R){$('h-mine').textContent='Working it out…';return}
-  var c=R.jointChance[minFloor],physical=R.chance[minFloor],rg=R.jointRange[minFloor];
-  $('m-lead').textContent='Under the assumed 86% Chinese share: '+pct(c)+' chance of at least one flat both physically free AND Chinese-eligible, versus '+pct(physical)+' physically free. Ethnic-mix sensitivity: '+pct(rg[0])+' to '+pct(rg[1])+'.';
-  $('h-mine').textContent=pct(c)+' jointly free and eligible, floor '+minFloor+'+';
-  var fs=[20,12,10,8,2];if(fs.indexOf(minFloor)<0)fs.push(minFloor);fs.sort(function(a,b){return b-a});
-  fs.forEach(function(f){var band=R.jointRange[f];bf.appendChild(row(f<=2?'Any floor':'Floor '+f+' and up'+(f===minFloor?' (yours)':''),['Physically free: '+pct(R.chance[f]),'Ethnic-mix sensitivity: '+pct(band[0])+' to '+pct(band[1])],pct(R.jointChance[f]),'free AND eligible'))});
-  $('m-note').textContent='Future Chinese shares of 70%, 86% and 95% are illustrative sensitivity assumptions, not confidence intervals. The 86% reference matches the reported 27 Nov snapshot.';
-}
-
 /* ---- runway ---- */
 (function(){var r=$('run'),pc=function(x){return Math.min(100,x/total*100)+'%'};
   var a=el('div','sent');a.style.width=pc(sentTo);var b=el('div','done');b.style.width=pc(lastQ);
@@ -406,25 +394,11 @@ function drawMine(){
 })();
 
 /* ---- Chinese quota sensitivity, not an observed ethnicity count ---- */
-function drawBlocks(){var box=$('blk-rows');box.textContent='';
-  blocks.forEach(function(b){
-    var left=unitsIn[b]-nowTaken[b],physical=R?sum(U.units.filter(function(u){return u.b===b&&!u.t}),sv):null,
-        joint=R?sum(U.units.filter(function(u){return u.b===b&&!u.t}),eligible):null,
-        chance=R?R.quotaOpen[b]:null,band=R?R.quotaRange[b]:null;
-    box.appendChild(row('Blk '+b,[left+' physically unbooked now; official Chinese cap '+cap[b],
-      (quotaSnap&&quotaSnap.left[b]&&quotaSnap.bookedByBlock&&nowTaken[b]>=quotaSnap.bookedByBlock[b]?'Reported '+fd(quotaSnap.d)+' quota: '+quotaSnap.left[b].C+' C / '+quotaSnap.left[b].M+' M / '+quotaSnap.left[b].IO+' I/O'+(nowTaken[b]>quotaSnap.bookedByBlock[b]?' (current Chinese headroom at least '+Math.max(0,quotaSnap.left[b].C-(nowTaken[b]-quotaSnap.bookedByBlock[b]))+')':''):'At least '+Math.max(0,cap[b]-nowTaken[b])+' Chinese quota places remain'),
-      R?'At queue '+Q+': ≈'+Math.round(physical)+' physically free and ≈'+Math.round(joint)+' jointly free AND eligible (assumed 86% case)':null,
-      R?'Quota-open sensitivity: '+pct(band[0])+' to '+pct(band[1]):null],
-      R?pct(chance):'…','assumed quota-open chance'));
-  });
-  $('h-blocks').textContent=(total-nTaken)+' physically unbooked now';
-  $('blk-note').textContent='Official HDB Chinese caps, 29 July 2026: 200A 145, 200B 152, 201A 155, 201B 145, 204A 128, 204B 108. Reported quota balances (received 28 Nov) reconcile to the 27 Nov booking grid; 258 of 300 bookings were Chinese. Forecasts start from those balances, then simulate only later bookings using future Chinese shares of 70%, 86% or 95%. The snapshot is applicant-reported, not independently verified; sensitivity cases are not confidence intervals.';
-}
 /* ---- unit map ---- */
 var VIEW={'204A':{'100':'sea','102':'sea'},'204B':{'116':'sea','118':'sea'},'200A':{'109':'sea','111':'sea','113':'park side','115':'park side'},'200B':{'125':'sea, part','127':'sea, part','129':'park side','131':'park side'},'201A':{'145':'park side','147':'park side'}};
 (function(){var seg=$('blk-seg');blocks.forEach(function(b){var bt=el('button',null,b);bt.type='button';bt.addEventListener('click',function(){curBlock=b;drawMap()});seg.appendChild(bt)});
   var sel=$('minfloor');for(var f=2;f<=40;f++){var o=el('option',null,'#'+(f<10?'0':'')+f);o.value=f;if(f===minFloor)o.selected=true;sel.appendChild(o)}
-  sel.addEventListener('change',function(){minFloor=+sel.value;tiles();drawMine();drawMap()});$('showproj').addEventListener('change',drawMap);
+  sel.addEventListener('change',function(){minFloor=+sel.value;tiles();drawDemand();drawMap()});$('showproj').addEventListener('change',drawMap);
   curBlock=TARGETS.length?TARGETS[0].split('-')[0]:blocks[0];
 })();
 function drawMap(){
@@ -476,11 +450,46 @@ function drawDrop(){var box=$('ch-drop'),old=box.querySelector('svg');if(old)old
   days.forEach(function(d,i){var w=(W-pl-pr)/Math.max(1,days.length-1),hit=svgEl('rect',{x:x(i)-w/2,y:0,width:w,height:H,fill:'transparent'});hover(hit,box,fd(d.d,true)+': '+(d.to-(total-d.left))+' of '+d.to+' called have dropped out ('+(d.rate*100).toFixed(1)+'%)');svg.appendChild(hit)});
   box.appendChild(svg)}
 
+
+/* ---- observed demand, no interpolation ---- */
+function drawDemand(){
+  var dates=log.map(function(x){return x.d}),history=hist.slice().sort(function(a,b){return a.d.localeCompare(b.d)});
+  var latest=history[history.length-1];
+  function intervals(a){
+    return a.slice(1).map(function(h,i){var p=a[i],between=dates.filter(function(d){return d>p.d&&d<=h.d});if(h.provisional&&between.indexOf(h.d)<0)between.push(h.d);
+      var consecutive=between.length===1&&between[0]===h.d;
+      return {p:p,h:h,d:h.d,single:consecutive,provisional:!!(p.provisional||h.provisional),label:(consecutive?fd(h.d):fd(p.d)+'–'+fd(h.d))+(p.provisional||h.provisional?'*':'')};
+    });
+  }
+  function render(id,rows,cols,calc,format){
+    var table=$(id),head=table.tHead,body=table.tBodies[0];head.textContent='';body.textContent='';
+    var tr=el('tr');tr.appendChild(el('th',null,'Block / stack'));cols.forEach(function(c){var th=el('th',null,c.label);th.scope='col';tr.appendChild(th)});head.appendChild(tr);
+    var values=rows.map(function(r){return cols.map(function(c){return calc(r,c)})}),max=Math.max.apply(null,[0].concat(values.flat().filter(function(v){return Number.isFinite(v)})));
+    rows.forEach(function(r,i){var tr=el('tr'),th=el('th',null,r);th.scope='row';tr.appendChild(th);values[i].forEach(function(v,j){var td=el('td',null,Number.isFinite(v)?format(v):'—');if(Number.isFinite(v)){var p=max?Math.max(0,v)/max:0;td.dataset.value=v;td.style.setProperty('--heat',Math.round(p*38)+'%');td.title=r+' · '+cols[j].label+': '+format(v);}else td.className='gap';tr.appendChild(td)});body.appendChild(tr)});
+  }
+  var all=intervals(history),daily=all.filter(function(c){return c.single}),mode=$('demand-mode').value;
+  function blockDelta(b,c){return c.h.taken[b]-c.p.taken[b]}
+  function metric(b,c){var n=blockDelta(b,c);if(mode==='share'){var t=sum(blocks,function(x){return blockDelta(x,c)});return t>0?n/t*100:null;}if(mode==='rate'){var available=unitsIn[b]-c.p.taken[b];return available>0?n/available*100:null;}return n;}
+  render('demand-block',blocks,all,metric,function(v){return mode==='count'?String(v):v.toFixed(1)+'%'});
+  var rolls=[];for(var i=2;i<daily.length;i++){var a=daily.slice(i-2,i+1);if(a.every(function(c){return !c.provisional})&&a[0].h.d===a[1].p.d&&a[1].h.d===a[2].p.d)rolls.push({label:fd(a[2].d),a:a});}
+  render('demand-roll',blocks,rolls,function(b,c){return sum(c.a,function(x){return blockDelta(b,x)})/3},function(v){return v.toFixed(1)});
+  $('demand-roll-note').textContent='Average new bookings per completed selection day, over three consecutive verified days. Provisional days excluded.';
+  var sh=(S.stackHistory||[]).slice().filter(function(x){return x.d!==U.asOf});sh.push({d:U.asOf,provisional:!!(latest&&latest.d===U.asOf&&latest.provisional),booked:U.units.filter(function(u){return u.t}).map(function(u){return u.b+'-'+u.s+'-'+u.f})});sh.sort(function(a,b){return a.d.localeCompare(b.d)});
+  var sc=intervals(sh),qualified=$('demand-stack-mode').value==='budget',budget=S.meta.prefs.budget,lookup={};U.units.forEach(function(u){lookup[u.b+'-'+u.s+'-'+u.f]=u});
+  function stackCount(id,snap){return snap.booked.filter(function(k){var u=lookup[k];return u&&u.b+'-'+u.s===id&&(!qualified||(u.p<=budget&&u.f>=minFloor))}).length;}
+  render('demand-stack',TARGETS,sc,function(id,c){return stackCount(id,c.h)-stackCount(id,c.p)},String);
+  $('demand-stack-note').textContent='Verified historical unit snapshots from '+fd(sh[0].d)+'. '+(qualified?'Budget $'+budget.toLocaleString('en-SG')+', floor '+minFloor+'+. ':'All prices and floors. ')+'Gaps are grouped; no daily counts are inferred. Current snapshot refreshes with the unit grid.';
+  var tb=$('demand-supply').tBodies[0];tb.textContent='';blocks.forEach(function(b){var tr=el('tr');[b,nowTaken[b],unitsIn[b]-nowTaken[b],(nowTaken[b]/unitsIn[b]*100).toFixed(1)+'%'].forEach(function(v){tr.appendChild(el('td',null,v))});tb.appendChild(tr)});
+  $('h-demand').textContent=history.length+' block snapshots · '+sh.length+' unit snapshots'+(latest&&latest.provisional?' · latest provisional':'');
+}
+$('demand-mode').addEventListener('change',drawDemand);
+$('demand-stack-mode').addEventListener('change',drawDemand);
+
 /* ---- text + tables ---- */
 $('race-note').textContent='Reported 27 Nov quota snapshot (received 28 Nov): 258 Chinese, 14 Malay and 28 Indian/Others bookings, totalling 300. All six block totals reconcile with the booking grid. The reported figures are not independently verified.';
 $('d-text').textContent=drops+' queue numbers have no corresponding booking recorded ('+(dRate*100).toFixed(1)+'%). '+(L.provisional?'This is provisional: the latest queue log has not confirmed completed bookings or drop-outs. ':'')+'Each actual drop-out ahead of you leaves an additional flat for your turn.';
 $('d-note').textContent='For your queue, observed booking/non-booking rates affect how many flats might remain ('+leftWorst+' to '+Math.round(leftRh)+').'+(L.provisional?' * The 25 Nov entry is provisional; booked counts come from the coloured unit chart, not a completed queue-log row.':'');
-(function(){var tb=$('ap-table').tBodies[0];S.appts.forEach(function(a){var tr=el('tr');['Q'+a.q,fd(a.date,true),a.time||'—',a.posted?fd(a.posted):'Not supplied'].forEach(function(v){tr.appendChild(el('td',null,v))});tb.appendChild(tr)});
+(function(){var tb=$('ap-table').tBodies[0];S.appts.concat(S.otherAppts||[]).sort(function(a,b){return a.date.localeCompare(b.date)||(a.time||'').localeCompare(b.time||'')}).forEach(function(a){var tr=el('tr');[a.type||'4R','Q'+a.q,fd(a.date,true),a.time||'—',(a.reported||a.posted)?fd(a.reported||a.posted):'Not supplied'].forEach(function(v){tr.appendChild(el('td',null,v))});tb.appendChild(tr)});
   $('ap-note').textContent='Community-reported scheduled appointments, not completed bookings. x masks the final digit. Duplicate reports have been consolidated. The 18 Nov community summary overlaps 17 Nov; the booking log retains the previously recorded non-overlapping range. '+S.apptsSrc;
   var lt=$('log-table').tBodies[0];days.slice().reverse().forEach(function(d){var tr=el('tr');[fd(d.d)+(d.provisional?'*':''),d.from+'–'+d.to,d.booked,d.drop,d.left].forEach(function(v){tr.appendChild(el('td',null,v))});lt.appendChild(tr)});
   $('about-quota').innerHTML='';$('about-quota').appendChild(el('b',null,'Chinese quota: '));$('about-quota').appendChild(document.createTextNode('Official original HDB caps total '+capTot+' across six blocks. The applicant-reported 27 Nov balances reconcile with all 300 bookings; later usage is estimated using 70%, 86% and 95% future Chinese shares (86% matches the reported historical mix). These are sensitivity cases, not confidence bounds.'));
@@ -498,8 +507,8 @@ $('h-log').textContent=days.length+' days logged';
   function apply(){root.setAttribute('data-br-theme',th);b.textContent=th==='dark'?'Light mode':'Dark mode'}
   b.addEventListener('click',function(){th=th==='dark'?'light':'dark';try{localStorage.setItem('br-theme',th)}catch(e){}apply()});apply()})();
 Array.prototype.forEach.call(document.querySelectorAll('details.sec'),function(d){d.addEventListener('toggle',function(){if(d.open){drawDay();drawDrop()}})});
-tiles();drawBlocks();drawLand();drawMine();drawMap();drawDay();drawDrop();
-runModel(function(){tiles();drawBlocks();drawLand();drawMine();drawMap()});
+tiles();drawLand();drawDemand();drawMap();drawDay();drawDrop();
+runModel(function(){tiles();drawLand();drawMap()});
 var rz;window.addEventListener('resize',function(){clearTimeout(rz);rz=setTimeout(function(){drawDay();drawDrop()},150)});
 })();
 </script>

@@ -183,15 +183,29 @@ a{color:var(--accent)}
 .ds-table td:last-child{font-weight:700;color:var(--accent)}
 .ds-table tr:last-child td{border-top:1px solid var(--line);font-weight:700}
 @media(max-width:480px){.ds-table{font-size:13px}.ds-table th{font-size:11px}.answers .demand-summary{padding-top:12px;margin-top:9px}}
-/* Six compact rows cover all 24 stacks without horizontal scrolling. */
-.ds-grid{display:grid;grid-template-columns:minmax(38px,.8fr) repeat(4,minmax(0,1fr));gap:4px;align-items:stretch;width:100%;min-width:0}
-.ds-block{display:flex;align-items:center;font-size:12px;font-weight:700;color:var(--muted)}
-.ds-cell{min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;padding:5px 2px;border:1px solid var(--line);border-radius:6px;background:color-mix(in srgb,var(--accent) var(--heat,0%),var(--surface));line-height:1.3}
-.ds-cell .ds-id{font-size:11px;color:var(--muted);font-weight:600}
-.ds-cell .ds-n{font-size:18px;font-weight:700;font-variant-numeric:tabular-nums}
-.ds-cell.preferred{border-color:var(--accent)}
+
+/* High-contrast compact ranked bar chart. */
+:root{--ds-other:#354e75;--ds-pref:#006b62;--ds-track:#e6eaf0;--ds-negative:#ad342e}
+:root[data-br-theme="dark"]{--ds-other:#91b6ff;--ds-pref:#40dfc7;--ds-track:#263639;--ds-negative:#ff8e86}
 .ds-headline{font-size:15px;font-weight:600;overflow-wrap:anywhere}
-@media(max-width:360px){.ds-grid{gap:3px;grid-template-columns:36px repeat(4,minmax(0,1fr))}.ds-cell .ds-n{font-size:16px}.ds-block,.ds-cell .ds-id{font-size:10px}}
+.ds-period{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.ds-period button{font:inherit;font-size:13px;font-weight:600;min-height:42px;padding:6px;border:1px solid var(--line);border-radius:7px;background:var(--surface);color:var(--ink);cursor:pointer}
+.ds-period button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--surface)}
+.ds-period button:disabled{opacity:.45;cursor:default}
+.ds-legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.ds-legend span{display:flex;align-items:center;gap:5px}
+.ds-key{display:inline-block;width:15px;height:8px;background:var(--ds-other);border-radius:2px}
+.ds-key.preferred{background:var(--ds-pref)}
+.ds-bars{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 13px;width:100%;min-width:0}
+.ds-bar-row{display:grid;grid-template-columns:30px minmax(0,1fr) 24px;align-items:center;gap:4px;min-width:0;min-height:23px;font-variant-numeric:tabular-nums}
+.ds-bar-label{font-size:12px;font-weight:600;color:var(--ink)}
+.ds-bar-row.preferred .ds-bar-label{color:var(--ds-pref);font-weight:800;text-decoration:underline;text-underline-offset:2px}
+.ds-bar-track{height:10px;border-radius:2px;background:var(--ds-track);overflow:hidden;min-width:0}
+.ds-bar-fill{height:100%;background:var(--ds-other);border-radius:2px}
+.ds-bar-row.preferred .ds-bar-fill{background:var(--ds-pref)}
+.ds-bar-row.negative .ds-bar-fill{background:var(--ds-negative)}
+.ds-bar-value{font-size:12px;font-weight:700;text-align:right;color:var(--ink)}
+@media(max-width:360px){.ds-bars{gap:3px 8px}.ds-bar-row{grid-template-columns:25px minmax(0,1fr) 21px;gap:3px}.ds-bar-label,.ds-bar-value{font-size:11px}}
 </style>
 </head>
 <body>
@@ -213,7 +227,8 @@ a{color:var(--accent)}
   <div class="demand-summary">
     <h3>Demand across all stacks</h3>
     <p class="small muted" id="ds-date"></p>
-    <p id="ds-headline" class="ds-headline"></p><div id="ds-rows" class="ds-grid" role="group" aria-label="New bookings by block and stack"></div><p class="small muted" id="ds-recent"></p>
+    <div class="ds-period" role="group" aria-label="Demand chart period"><button type="button" id="ds-latest" aria-pressed="true">Latest day</button><button type="button" id="ds-three" aria-pressed="false">Last 3 days</button></div>
+    <p id="ds-headline" class="ds-headline"></p><div class="ds-legend"><span><i class="ds-key preferred"></i>Preferred</span><span><i class="ds-key"></i>Other stacks</span></div><div id="ds-rows" class="ds-bars" role="list" aria-label="Stack booking changes ranked by demand"></div><p class="small muted" id="ds-recent"></p>
     <p class="small muted" id="ds-note"></p>
   </div>
 </section>
@@ -441,20 +456,33 @@ function demandSummaryData(U,S){
   var rows=U.blocks.map(function(b){return {block:b.block,stacks:b.stacks.map(function(s){var id=b.block+'-'+s,items=U.units.filter(function(u){return u.b===b.block&&String(u.s)===String(s)});return {id:id,stack:s,booked:delta(items,before,now),recent:recentOK?delta(items,archive.get(start.d),archive.get(end.d)):null,left:items.filter(function(u){return !u.t}).length,preferred:(S.meta.targetStacks||[]).indexOf(id)>=0}})}});
   return {d:d,prev:prev&&prev.d,daily:daily,provisional:!!(latest&&latest.provisional),rows:rows,recentEnd:recentOK?end.d:null,recentStart:recentOK?completed[1].d:null};
 }
+
+var demandPeriod='booked';
 function drawDemandSummary(){
   var data=demandSummaryData(U,S),grid=$('ds-rows');grid.textContent='';
-  var when=data.daily?fd(data.d):data.prev?fd(data.prev)+'–'+fd(data.d)+' (net change)':fd(data.d);
-  $('ds-date').textContent=when+(data.provisional?' · provisional':'')+' · all floors and prices';
-  var all=data.rows.reduce(function(a,b){return a.concat(b.stacks)},[]),max=Math.max.apply(null,[0].concat(all.map(function(r){return r.booked||0})));
+  var recentAvailable=!!data.recentEnd;
+  if(demandPeriod==='recent'&&!recentAvailable)demandPeriod='booked';
+  var field=demandPeriod,latest=field==='booked';
+  $('ds-latest').setAttribute('aria-pressed',String(latest));$('ds-three').setAttribute('aria-pressed',String(!latest));$('ds-three').disabled=!recentAvailable;
+  var when=latest?(data.daily?fd(data.d):data.prev?fd(data.prev)+'–'+fd(data.d)+' (net change)':fd(data.d)):fd(data.recentStart)+'–'+fd(data.recentEnd);
+  $('ds-date').textContent=when+(latest&&data.provisional?' · provisional':'')+' · all floors and prices';
+  var all=data.rows.reduce(function(a,b){return a.concat(b.stacks)},[]);
   function signed(n){return n==null?'—':n>0?'+'+n:String(n)}
-  function leaders(field){return all.filter(function(r){return r[field]>0}).sort(function(a,b){return b[field]-a[field]||Number(a.stack)-Number(b.stack)})}
-  var hot=leaders('booked'),net=sum(all,function(r){return r.booked||0});
-  $('ds-headline').textContent=data.prev?net+' net new bookings across '+hot.length+' stacks'+(hot.length?' · Most booked: '+hot.filter(function(r){return r.booked===hot[0].booked}).map(function(r){return r.stack+' ('+signed(r.booked)+')'}).join(', '):''):'No earlier verified snapshot for comparison.';
-  data.rows.forEach(function(b){grid.appendChild(el('div','ds-block',b.block));b.stacks.forEach(function(r){var cell=el('div','ds-cell'+(r.preferred?' preferred':''));cell.appendChild(el('span','ds-id',r.stack));cell.appendChild(el('span','ds-n',signed(r.booked)));cell.style.setProperty('--heat',Math.round(max?Math.max(0,r.booked||0)/max*38:0)+'%');cell.title='Block '+b.block+', stack '+r.stack+': '+signed(r.booked)+' net bookings; '+r.left+' physically available';cell.setAttribute('aria-label',cell.title);grid.appendChild(cell)})});
-  var recent=leaders('recent');
-  $('ds-recent').textContent=data.recentEnd?'Last 3 completed selection days ('+fd(data.recentStart)+'–'+fd(data.recentEnd)+'): '+(recent.length?recent.slice(0,3).map(function(r){return r.stack+' '+signed(r.recent)}).join(' · '):'No net new bookings'):'Three-day comparison unavailable until consecutive verified snapshots are recorded.';
-  $('ds-note').textContent='Outlined cells are your preferred stacks. Zero means no net change; a dash means no comparison data.';
+  function leaders(f){return all.filter(function(r){return r[f]>0}).sort(function(a,b){return b[f]-a[f]||Number(a.stack)-Number(b.stack)})}
+  var available=latest?!!data.prev:recentAvailable,hot=leaders(field),net=sum(all,function(r){return r[field]||0}),max=Math.max.apply(null,[0].concat(all.map(function(r){return Math.abs(r[field]||0)})));
+  $('ds-headline').textContent=available?net+' net new bookings · '+hot.length+' stacks with gains'+(hot.length?' · Leader: '+hot.filter(function(r){return r[field]===hot[0][field]}).map(function(r){return r.stack+' ('+signed(r[field])+')'}).join(', '):''):'No earlier verified snapshot for comparison.';
+  all.sort(function(a,b){return (b[field]||0)-(a[field]||0)||Number(a.stack)-Number(b.stack)});
+  all.forEach(function(r){var v=r[field],cell=el('div','ds-bar-row'+(r.preferred?' preferred':'')+(v<0?' negative':''));
+    cell.setAttribute('role','listitem');cell.setAttribute('aria-label','Stack '+r.stack+', '+(r.preferred?'preferred, ':'')+signed(v)+' net bookings');
+    cell.appendChild(el('span','ds-bar-label',r.stack));
+    var track=el('div','ds-bar-track'),fill=el('div','ds-bar-fill');fill.style.width=(max&&v!=null?Math.abs(v)/max*100:0)+'%';track.appendChild(fill);track.setAttribute('aria-hidden','true');cell.appendChild(track);cell.appendChild(el('span','ds-bar-value',signed(v)));cell.title=r.id+' · '+signed(v)+' net bookings · '+r.left+' physically available';grid.appendChild(cell);
+  });
+  var recent=leaders('recent'),cut=recent.length>=3?recent[2].recent:0;
+  $('ds-recent').textContent=latest&&recentAvailable?'Last 3 completed days: '+(recent.length?recent.filter(function(r){return r.recent>=cut}).map(function(r){return r.stack+' '+signed(r.recent)}).join(' · '):'No net new bookings'):!latest?'Completed selection days only; provisional bookings excluded.':'Three-day comparison unavailable until consecutive verified snapshots are recorded.';
+  $('ds-note').textContent='All 24 stacks, ranked by net bookings. Underlined labels mark your preferences. A dash means no comparison data; negative values indicate net reversals.';
 }
+$('ds-latest').addEventListener('click',function(){demandPeriod='booked';drawDemandSummary()});
+$('ds-three').addEventListener('click',function(){demandPeriod='recent';drawDemandSummary()});
 
 function tiles(){
   $('appt-label').textContent=actualAppt?'Your appointment':'Est. appointment';

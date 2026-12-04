@@ -5,9 +5,9 @@ window.BR_STATE={
     "queue": 462,
     "ethnicity": "Chinese",
     "minFloor": 12,
-    "lastChecked": "2026-12-04T15:57:00+08:00",
+    "lastChecked": "2026-12-04T21:36:00+08:00",
     "unitsAsOf": "2026-12-04",
-    "note": "Provisional 4 Dec 2026 grid checked at 15:57 SGT: 375 booked, 613 available (+9 bookings since 3 Dec). Queue 412 is listed for today (18 appointments), not verified as called yet. Last completed queue log: 3 Dec, queue 394, 366 booked, 28 confirmed cumulative drop-outs. Today's drop-outs are unknown. Queue-based forecasts retain the last completed queue log until today's figures reconcile.",
+    "note": "4 Dec 2026 complete community sheet figures: 412 queue numbers called, 381 flats booked, 31 cumulative drop-outs (3 today); all 988 price and availability cells reconciled.",
     "targetStacks": [
       "200A-111",
       "200A-109",
@@ -564,6 +564,13 @@ window.BR_STATE={
       "taken": 366,
       "appts": 19,
       "source": "Completed 3 Dec 2026 Queue log and matching colour-coded booked flats"
+    },
+    {
+      "d": "2026-12-04",
+      "last": 412,
+      "taken": 381,
+      "appts": 18,
+      "source": "Completed 4 Dec 2026 Queue log and matching colour-coded booked flats"
     }
   ],
   "blockHistory": [
@@ -738,16 +745,15 @@ window.BR_STATE={
     },
     {
       "d": "2026-12-04",
-      "src": "4-Room Price Chart, 4 Dec 2026 15:57 SGT provisional grid",
+      "src": "4-Room Price Chart, 4 Dec 2026 booked units",
       "taken": {
-        "201A": 82,
-        "200B": 28,
-        "200A": 53,
+        "201A": 85,
+        "200B": 29,
+        "200A": 55,
         "201B": 83,
         "204A": 73,
         "204B": 56
-      },
-      "provisional": true
+      }
     }
   ],
   "quotaSnap": {
@@ -4293,7 +4299,7 @@ window.BR_STATE={
     {
       "d": "2026-12-04",
       "sha": "bfd97dfff55a85e2d09701dfc7de166ccd1faa98",
-      "provisional": true,
+      "provisional": false,
       "booked": [
         "200A-109-46",
         "200A-111-46",
@@ -4345,6 +4351,8 @@ window.BR_STATE={
         "200A-111-21",
         "200A-111-20",
         "200A-111-19",
+        "200A-111-18",
+        "200A-111-17",
         "200A-113-13",
         "200A-111-11",
         "200A-111-7",
@@ -4374,6 +4382,7 @@ window.BR_STATE={
         "200B-129-31",
         "200B-131-31",
         "200B-131-26",
+        "200B-131-21",
         "200B-131-18",
         "200B-131-5",
         "201A-141-49",
@@ -4406,6 +4415,7 @@ window.BR_STATE={
         "201A-141-42",
         "201A-147-42",
         "201A-141-41",
+        "201A-145-41",
         "201A-147-41",
         "201A-141-40",
         "201A-145-40",
@@ -4423,6 +4433,7 @@ window.BR_STATE={
         "201A-143-36",
         "201A-147-36",
         "201A-141-35",
+        "201A-145-35",
         "201A-147-35",
         "201A-141-34",
         "201A-147-34",
@@ -4442,6 +4453,7 @@ window.BR_STATE={
         "201A-141-26",
         "201A-147-26",
         "201A-141-25",
+        "201A-147-25",
         "201A-141-24",
         "201A-141-23",
         "201A-141-22",

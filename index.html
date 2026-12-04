@@ -183,6 +183,15 @@ a{color:var(--accent)}
 .ds-table td:last-child{font-weight:700;color:var(--accent)}
 .ds-table tr:last-child td{border-top:1px solid var(--line);font-weight:700}
 @media(max-width:480px){.ds-table{font-size:13px}.ds-table th{font-size:11px}.answers .demand-summary{padding-top:12px;margin-top:9px}}
+/* Six compact rows cover all 24 stacks without horizontal scrolling. */
+.ds-grid{display:grid;grid-template-columns:minmax(38px,.8fr) repeat(4,minmax(0,1fr));gap:4px;align-items:stretch;width:100%;min-width:0}
+.ds-block{display:flex;align-items:center;font-size:12px;font-weight:700;color:var(--muted)}
+.ds-cell{min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;padding:5px 2px;border:1px solid var(--line);border-radius:6px;background:color-mix(in srgb,var(--accent) var(--heat,0%),var(--surface));line-height:1.3}
+.ds-cell .ds-id{font-size:11px;color:var(--muted);font-weight:600}
+.ds-cell .ds-n{font-size:18px;font-weight:700;font-variant-numeric:tabular-nums}
+.ds-cell.preferred{border-color:var(--accent)}
+.ds-headline{font-size:15px;font-weight:600;overflow-wrap:anywhere}
+@media(max-width:360px){.ds-grid{gap:3px;grid-template-columns:36px repeat(4,minmax(0,1fr))}.ds-cell .ds-n{font-size:16px}.ds-block,.ds-cell .ds-id{font-size:10px}}
 </style>
 </head>
 <body>
@@ -202,9 +211,9 @@ a{color:var(--accent)}
   <div class="ans lead"><span class="k" id="appt-label">Est. appointment</span><span class="v" id="t-appt"></span><span class="s" id="t-appt-s"></span></div>
   <div class="ans"><span class="k">Modelled pick</span><span class="v" id="t-pick">…</span><span class="s" id="t-pick-s">Working it out…</span></div>
   <div class="demand-summary">
-    <h3>Demand for your preferred stacks</h3>
+    <h3>Demand across all stacks</h3>
     <p class="small muted" id="ds-date"></p>
-    <table class="ds-table"><thead><tr><th scope="col">Stack</th><th scope="col">New<br>bookings</th><th scope="col">Taken<br>within criteria</th><th scope="col">Left<br>within criteria</th></tr></thead><tbody id="ds-rows"></tbody></table>
+    <p id="ds-headline" class="ds-headline"></p><div id="ds-rows" class="ds-grid" role="group" aria-label="New bookings by block and stack"></div><p class="small muted" id="ds-recent"></p>
     <p class="small muted" id="ds-note"></p>
   </div>
 </section>
@@ -415,31 +424,36 @@ var minFloor=S.meta.minFloor||2,curBlock=null;
 function row(main,sub,fig,figSub,extra){var r=el('div','row'),m=el('div','m');m.appendChild(el('b',null,main));if(extra)m.appendChild(extra);(Array.isArray(sub)?sub:[sub]).forEach(function(s){if(s)m.appendChild(el('span',null,s))});r.appendChild(m);if(fig!=null){var f=el('div','f',fig);if(figSub)f.appendChild(el('small',null,figSub));r.appendChild(f)}return r}
 
 /* Live summary uses current unit grid and latest earlier historical snapshot. */
-function demandSummaryData(U,S,minFloor){
-  var ids=S.meta.targetStacks||[],budget=S.meta.prefs.budget,d=U.asOf||S.meta.unitsAsOf;
-  var prev=(S.stackHistory||[]).filter(function(h){return h.d<d&&!h.provisional&&Array.isArray(h.booked)}).sort(function(a,b){return b.d.localeCompare(a.d)})[0];
-  var before=prev?new Set(prev.booked):null,history=S.blockHistory||[],latest=history.find(function(h){return h.d===d}),queue=S.queueLog||[];
+
+function demandSummaryData(U,S){
+  var d=U.asOf||S.meta.unitsAsOf, history=S.blockHistory||[], latest=history.find(function(h){return h.d===d}),queue=S.queueLog||[];
+  var snaps=(S.stackHistory||[]).filter(function(h){return h.d<d&&!h.provisional&&Array.isArray(h.booked)}).sort(function(a,b){return a.d.localeCompare(b.d)});
+  var prev=snaps[snaps.length-1],before=prev?new Set(prev.booked):null;
   var dates=queue.filter(function(h){return prev&&h.d>prev.d&&h.d<=d}).map(function(h){return h.d});
   if(latest&&latest.provisional&&dates.indexOf(d)<0)dates.push(d);
   var daily=!!prev&&dates.length===1&&dates[0]===d;
-  var rows=ids.map(function(id){
-    var all=U.units.filter(function(u){return u.b+'-'+u.s===id}),qual=all.filter(function(u){return u.p<=budget&&u.f>=minFloor});
-    function delta(items){return before?items.reduce(function(n,u){return n+Number(!!u.t)-Number(before.has(u.b+'-'+u.s+'-'+u.f))},0):null}
-    return {id:id,booked:delta(all),qualified:delta(qual),left:qual.filter(function(u){return !u.t}).length};
-  });
-  return {d:d,prev:prev&&prev.d,daily:daily,provisional:!!(latest&&latest.provisional),rows:rows,budget:budget,minFloor:minFloor};
+  var now=new Set(U.units.filter(function(u){return u.t}).map(function(u){return u.b+'-'+u.s+'-'+u.f}));
+  var completed=queue.filter(function(q){return q.d<=d&&!q.provisional}).slice(-4);
+  var archive=new Map(snaps.map(function(h){return [h.d,new Set(h.booked)]}));
+  if(latest&&!latest.provisional)archive.set(d,now);
+  var end=completed[completed.length-1],start=completed[0],recentOK=completed.length===4&&completed.every(function(q){return archive.has(q.d)});
+  function delta(items,from,to){return from&&to?items.reduce(function(n,u){var k=u.b+'-'+u.s+'-'+u.f;return n+Number(to.has(k))-Number(from.has(k))},0):null}
+  var rows=U.blocks.map(function(b){return {block:b.block,stacks:b.stacks.map(function(s){var id=b.block+'-'+s,items=U.units.filter(function(u){return u.b===b.block&&String(u.s)===String(s)});return {id:id,stack:s,booked:delta(items,before,now),recent:recentOK?delta(items,archive.get(start.d),archive.get(end.d)):null,left:items.filter(function(u){return !u.t}).length,preferred:(S.meta.targetStacks||[]).indexOf(id)>=0}})}});
+  return {d:d,prev:prev&&prev.d,daily:daily,provisional:!!(latest&&latest.provisional),rows:rows,recentEnd:recentOK?end.d:null,recentStart:recentOK?completed[1].d:null};
 }
 function drawDemandSummary(){
-  var data=demandSummaryData(U,S,minFloor),tb=$('ds-rows');tb.textContent='';
+  var data=demandSummaryData(U,S),grid=$('ds-rows');grid.textContent='';
   var when=data.daily?fd(data.d):data.prev?fd(data.prev)+'–'+fd(data.d)+' (net change)':fd(data.d);
-  $('ds-date').textContent=when+(data.provisional?' · provisional':'')+' · floor '+data.minFloor+'+ · ≤ $'+data.budget.toLocaleString('en-SG');
-  var total={booked:0,qualified:0,left:0};
-  data.rows.forEach(function(r){
-    var tr=el('tr'),name=r.id.split('-').pop();[name,r.booked==null?'—':r.booked,r.qualified==null?'—':r.qualified,r.left].forEach(function(v){tr.appendChild(el('td',null,v))});tb.appendChild(tr);
-    total.booked+=r.booked||0;total.qualified+=r.qualified||0;total.left+=r.left;
-  });
-  var tr=el('tr');['Total',data.prev?total.booked:'—',data.prev?total.qualified:'—',total.left].forEach(function(v){tr.appendChild(el('td',null,v))});tb.appendChild(tr);
-  $('ds-note').textContent=(data.prev?'New bookings are net changes across all floors and prices. ': 'No earlier verified unit snapshot for comparison. ')+ 'Availability is physical, subject to ethnic quotas.';
+  $('ds-date').textContent=when+(data.provisional?' · provisional':'')+' · all floors and prices';
+  var all=data.rows.reduce(function(a,b){return a.concat(b.stacks)},[]),max=Math.max.apply(null,[0].concat(all.map(function(r){return r.booked||0})));
+  function signed(n){return n==null?'—':n>0?'+'+n:String(n)}
+  function leaders(field){return all.filter(function(r){return r[field]>0}).sort(function(a,b){return b[field]-a[field]||Number(a.stack)-Number(b.stack)})}
+  var hot=leaders('booked'),net=sum(all,function(r){return r.booked||0});
+  $('ds-headline').textContent=data.prev?net+' net new bookings across '+hot.length+' stacks'+(hot.length?' · Most booked: '+hot.filter(function(r){return r.booked===hot[0].booked}).map(function(r){return r.stack+' ('+signed(r.booked)+')'}).join(', '):''):'No earlier verified snapshot for comparison.';
+  data.rows.forEach(function(b){grid.appendChild(el('div','ds-block',b.block));b.stacks.forEach(function(r){var cell=el('div','ds-cell'+(r.preferred?' preferred':''));cell.appendChild(el('span','ds-id',r.stack));cell.appendChild(el('span','ds-n',signed(r.booked)));cell.style.setProperty('--heat',Math.round(max?Math.max(0,r.booked||0)/max*38:0)+'%');cell.title='Block '+b.block+', stack '+r.stack+': '+signed(r.booked)+' net bookings; '+r.left+' physically available';cell.setAttribute('aria-label',cell.title);grid.appendChild(cell)})});
+  var recent=leaders('recent');
+  $('ds-recent').textContent=data.recentEnd?'Last 3 completed selection days ('+fd(data.recentStart)+'–'+fd(data.recentEnd)+'): '+(recent.length?recent.slice(0,3).map(function(r){return r.stack+' '+signed(r.recent)}).join(' · '):'No net new bookings'):'Three-day comparison unavailable until consecutive verified snapshots are recorded.';
+  $('ds-note').textContent='Outlined cells are your preferred stacks. Zero means no net change; a dash means no comparison data.';
 }
 
 function tiles(){

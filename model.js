@@ -24,7 +24,7 @@ function beta(a,b,r){var x=gamma(a,r),y=gamma(b,r);return x/(x+y)}
    A Gaussian prior keeps small or unusual samples from producing extreme
    weights. Height, views and floor-dependent prices are confounded, so
    these are descriptive preferences, not causal estimates. */
-var VERSION='hybrid-demand-v1';
+var VERSION='hybrid-demand-v2';
 var PAR={floor:Math.log(2),top2:Math.log(1.25)};
 var PRIOR_SD={floor:0.65,top2:0.60};
 var LEGACY_PAR={floor:1.75,top2:1.5};
@@ -339,7 +339,7 @@ function scoreTarget(h,match){
 }
 function targetForecast(data,state,group){
   var units=data.units,log=(state.queueLog||[]).filter(function(q){return !q.provisional}),L=log[log.length-1];
-  var match=function(u){return group.stacks.indexOf(u.b+'-'+u.s)>=0&&u.f>=group.minFloor};
+  var match=function(u){var id=u.b+'-'+u.s;return (group.budget==null||u.p<=group.budget)&&(Array.isArray(group.ranges)?group.ranges.some(function(r){return r.stack===id&&u.f>=r.min&&u.f<=r.max}):group.stacks.indexOf(id)>=0&&u.f>=group.minFloor)};
   var available=units.filter(function(u){return !u.t&&match(u)}).length;
   var h=historyIntervals(units,state.stackHistory,log),recent=recentThree(h);
   if(!L||!recent||!completeInventory(units,h,L.last,L.taken,data.asOf))return {available:available,reason:'Awaiting three consecutive completed snapshots and a matching queue log.'};

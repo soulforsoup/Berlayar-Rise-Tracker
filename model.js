@@ -24,7 +24,7 @@ function beta(a,b,r){var x=gamma(a,r),y=gamma(b,r);return x/(x+y)}
    A Gaussian prior keeps small or unusual samples from producing extreme
    weights. Height, views and floor-dependent prices are confounded, so
    these are descriptive preferences, not causal estimates. */
-var VERSION='quota-snapshot-v3';
+var VERSION='hybrid-demand-v1';
 var PAR={floor:Math.log(2),top2:Math.log(1.25)};
 var PRIOR_SD={floor:0.65,top2:0.60};
 var LEGACY_PAR={floor:1.75,top2:1.5};
@@ -38,6 +38,7 @@ function cacheKey(data,state){
     units:data.units,
     queueLog:state.queueLog,
     blockHistory:state.blockHistory,
+    stackHistory:state.stackHistory,
     quotaSnap:state.quotaSnap,
     quotaModel:state.quotaModel,
     redhill:state.redhill,
@@ -263,5 +264,93 @@ function rank(units,pf){
     us.sort(st.pooled?function(a,b){return a[2]-b[2]||a[1]-b[1]}:function(a,b){return a[1]-b[1]||a[2]-b[2]});
     us.forEach(function(x){seen[x[3]]=1;out.push({key:x[3],u:x[0],grp:st.grp,sub:x[0].b+' · '+x[0].s})})});
   return out}
-root.BRModel={VERSION:VERSION,rank:rank,prep:prep,calibrate:calibrate,forecast:forecast,runLambda:runLambda,combine:combine,learnFloor:learnFloor,cacheKey:cacheKey,LAMS:LAMS,PAR:PAR,LEGACY_PAR:LEGACY_PAR,mulberry:mulberry};
+
+/* Short-horizon hybrid. Group survival is physical, not quota eligibility. */
+function unitKey(u){return u.b+'-'+u.s+'-'+u.f}
+function historyIntervals(units,history,queueLog){
+  var index=new Map(units.map(function(u){return [unitKey(u),u]}));
+  var log=(queueLog||[]).filter(function(q){return !q.provisional}).slice().sort(function(a,b){return a.d.localeCompare(b.d)});
+  var byDate=new Map(log.map(function(q,i){return [q.d,{q:q,i:i}]}));
+  var snaps=(history||[]).filter(function(h){return !h.provisional&&Array.isArray(h.booked)&&byDate.has(h.d)}).slice().sort(function(a,b){return a.d.localeCompare(b.d)});
+  var valid=snaps.filter(function(h){return new Set(h.booked).size===h.booked.length&&h.booked.length===byDate.get(h.d).q.taken&&h.booked.every(function(k){return index.has(k)})});
+  var out=[];
+  for(var i=1;i<valid.length;i++){
+    var a=valid[i-1],b=valid[i],before=new Set(a.booked),after=new Set(b.booked);
+    if(!a.booked.every(function(k){return after.has(k)}))continue;
+    var added=b.booked.filter(function(k){return !before.has(k)}),days=byDate.get(b.d).i-byDate.get(a.d).i;
+    if(days<1)continue;
+    out.push({from:a.d,d:b.d,days:days,n:added.length,units:added.map(function(k){return index.get(k)})});
+  }
+  return {intervals:out,last:valid.length?valid[valid.length-1]:null};
+}
+function recentThree(h){
+  var a=h.intervals.slice(-3);
+  return a.length===3&&a.every(function(x,i){return x.days===1&&(!i||a[i-1].d===x.from)})&&h.last&&a[2].d===h.last.d?a:null;
+}
+function completeInventory(units,h,lastQ,taken,asOf){
+  if(!h.last||h.last.d!==asOf||h.last.booked.length!==taken||!Number.isInteger(lastQ)||lastQ<taken)return false;
+  var booked=new Set(h.last.booked);
+  return units.every(function(u){return !!u.t===booked.has(unitKey(u))});
+}
+function runRecent(ctx,opt){
+  opt=opt||{};
+  var h=historyIntervals(ctx.units,ctx.stackHistory,ctx.queueLog),recent=recentThree(h);
+  if(!recent||!completeInventory(ctx.units,h,ctx.lastQ,ctx.taken,ctx.asOf))return null;
+  var P=prep(ctx.units,ctx.par||learnFloor(ctx.units)),cnt=new Map();
+  recent.forEach(function(d){d.units.forEach(function(u){var id=u.b+'-'+u.s;cnt.set(id,(cnt.get(id)||0)+1)})});
+  var cal={P:P,a:P.st.map(function(s){return Math.log((cnt.get(s.id)||0)+.5)}),lam:0};
+  var base={cal:cal,lastQ:ctx.lastQ,queue:ctx.queue,drops:ctx.drops,called:ctx.lastQ,caps:ctx.caps,bookedByBlock:ctx.bookedByBlock,quotaSnap:ctx.quotaSnap,targets:ctx.targets,ranked:ctx.ranked,seed:462};
+  function sim(share,n){return forecast(Object.assign({},base,{chineseShare:share,sims:n}))}
+  return {lam:0,loss:0,fc:sim(ctx.shares.reference,opt.sims||1000),low:sim(ctx.shares.low,opt.edgeSims||500),high:sim(ctx.shares.high,opt.edgeSims||500)};
+}
+// Exact beta-binomial mass in log space.
+function betaBinomial(n,a,b){
+  if(!Number.isInteger(n)||n<0||!(a>0&&b>0))throw Error('Invalid beta-binomial parameters');
+  var logs=[0],v=0;
+  for(var j=0;j<n;j++)v+=Math.log(b+j)-Math.log(a+b+j);
+  logs[0]=v;
+  for(var k=1;k<=n;k++){v+=Math.log(n-k+1)-Math.log(k)+Math.log(a+k-1)-Math.log(b+n-k);logs.push(v)}
+  var max=Math.max.apply(null,logs),p=logs.map(function(x){return Math.exp(x-max)}),z=p.reduce(function(t,x){return t+x},0);
+  return p.map(function(x){return x/z});
+}
+function groupCounts(intervals,match){
+  return intervals.reduce(function(a,d){a.n+=d.n;a.k+=d.units.filter(match).length;return a},{n:0,k:0});
+}
+function demandMass(n,c){return betaBinomial(n,c.k+.5,c.n-c.k+.5)}
+function mixMass(a,b){return a.map(function(x,i){return (x+b[i])/2})}
+function scoreTarget(h,match){
+  var D=h.intervals,rows=[];
+  for(var i=3;i+1<D.length;i++){
+    var train=D.slice(0,i),recent=train.slice(-3),test=D.slice(i,i+2);
+    if(!recent.concat(test).every(function(x,j,a){return x.days===1&&(!j||a[j-1].d===x.from)}))continue;
+    var c3=groupCounts(recent,match),cl=groupCounts(train,match),actual=groupCounts(test,match);
+    var preds={recent:demandMass(actual.n,c3),historical:demandMass(actual.n,cl)};
+    preds.ensemble=mixMass(preds.recent,preds.historical);
+    var row={from:train[train.length-1].d,to:test[1].d,bookings:actual.n,actual:actual.k};
+    Object.keys(preds).forEach(function(k){var p=preds[k],cdf=0,crps=0,mean=0;
+      p.forEach(function(x,j){mean+=x*j;if(j<actual.n){cdf+=x;crps+=Math.pow(cdf-(j>=actual.k?1:0),2)}});
+      row[k]={mae:Math.abs(mean-actual.k),crps:crps,logLoss:-Math.log(Math.max(1e-300,p[actual.k]))};
+    });
+    rows.push(row);
+  }
+  var scores={};
+  ['recent','historical','ensemble'].forEach(function(k){scores[k]={};['mae','crps','logLoss'].forEach(function(m){scores[k][m]=rows.length?rows.reduce(function(t,x){return t+x[k][m]},0)/rows.length:null})});
+  return {windows:rows.length,scores:scores,rows:rows};
+}
+function targetForecast(data,state,group){
+  var units=data.units,log=(state.queueLog||[]).filter(function(q){return !q.provisional}),L=log[log.length-1];
+  var match=function(u){return group.stacks.indexOf(u.b+'-'+u.s)>=0&&u.f>=group.minFloor};
+  var available=units.filter(function(u){return !u.t&&match(u)}).length;
+  var h=historyIntervals(units,state.stackHistory,log),recent=recentThree(h);
+  if(!L||!recent||!completeInventory(units,h,L.last,L.taken,data.asOf))return {available:available,reason:'Awaiting three consecutive completed snapshots and a matching queue log.'};
+  var ahead=Math.max(0,state.meta.queue-1-L.last),c3=groupCounts(recent,match),cl=groupCounts(h.intervals,match);
+  if(!c3.n||!cl.n||state.meta.queue<=L.last)return {available:available,reason:'Forecast unavailable for the recorded queue position or insufficient bookings.'};
+  var bookingMass=betaBinomial(ahead,L.taken+1,L.last-L.taken+1);
+  function project(c){var p=Array(available+1).fill(0);bookingMass.forEach(function(w,n){demandMass(n,c).forEach(function(v,k){p[Math.max(0,available-k)]+=w*v})});return p}
+  var pr=project(c3),ph=project(cl),pe=mixMass(pr,ph);
+  function chance(p){return Math.max(0,Math.min(1,1-p[0]))}
+  return {available:available,ahead:ahead,recent:c3,historical:cl,chance:chance(pe),recentChance:chance(pr),historicalChance:chance(ph),expected:pe.reduce(function(t,x,j){return t+x*j},0),distribution:pe,backtest:scoreTarget(h,match)};
+}
+
+root.BRModel={historyIntervals:historyIntervals,recentThree:recentThree,completeInventory:completeInventory,runRecent:runRecent,betaBinomial:betaBinomial,targetForecast:targetForecast,scoreTarget:scoreTarget,VERSION:VERSION,rank:rank,prep:prep,calibrate:calibrate,forecast:forecast,runLambda:runLambda,combine:combine,learnFloor:learnFloor,cacheKey:cacheKey,LAMS:LAMS,PAR:PAR,LEGACY_PAR:LEGACY_PAR,mulberry:mulberry};
 })(typeof window!=='undefined'?window:globalThis);

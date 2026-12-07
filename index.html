@@ -224,6 +224,7 @@ a{color:var(--accent)}
 <section class="card answers" aria-label="Summary">
   <div class="ans lead"><span class="k" id="appt-label">Est. appointment</span><span class="v" id="t-appt"></span><span class="s" id="t-appt-s"></span></div>
   <div class="ans"><span class="k">Modelled pick</span><span class="v" id="t-pick">…</span><span class="s" id="t-pick-s">Working it out…</span></div>
+  <div class="demand-summary" id="target-forecast"><h3>Chance of 109 or 111 · floor 14+</h3><div class="ans"><span class="v" id="tf-chance">…</span><span class="s" id="tf-note"></span></div><div class="rows" id="tf-rows"></div><p class="small muted" id="tf-validation"></p><p class="small muted">Physical availability only; ethnic quota eligibility is estimated separately. Model sensitivity is not a confidence interval. All prices included.</p></div>
   <div class="demand-summary">
     <h3>Demand across all stacks</h3>
     <p class="small muted" id="ds-date"></p>
@@ -339,7 +340,7 @@ a{color:var(--accent)}
     <ul class="small">
       <li><b>From the sheet:</b> prices, taken units, last queue number, units taken and drop-outs per day. Source: <a href="https://docs.google.com/spreadsheets/d/1uhp9A37zBUt58wJSPYxYXBc1kjjOq-glPlmHF1Vn5B0/edit">berlayar_rise_chart_Public</a>.</li>
       <li id="about-quota"></li>
-      <li><b>Projection at your turn:</b> a model learns stack and floor demand from bookings, then simulates future choices with random drop-outs and three assumed Chinese-quota usage scenarios. The result is averaged over five assumptions about how loyal buyers stay to a favoured stack once only lower floors remain. One earlier snapshot barely tells them apart, which is why the ranges are wide.</li>
+      <li><b>Projection at your turn:</b> stack demand uses the last three completed selection days (half a booking of smoothing per stack); the simulator learns floor weights, removes selected units and simulates drop-outs and three Chinese-quota scenarios. The separate 109/111 floor 14+ estimate averages recent and historical beta-binomial distributions with dropout uncertainty, before quota restrictions. Rolling two-day backtesting uses only earlier snapshots and the actual booking total; it tests demand allocation, not calibrated sell-out odds. Forecasts pause when the current unit grid and completed queue log disagree.</li>
       <li id="about-floor"></li>
       <li><b>Appointment date:</b> queue 462 has a user-reported 9 December, 3:15 pm appointment; other dates use community reports or forecasts. Bookings are updated separately.</li>
       <li id="about-redhill"></li>
@@ -414,16 +415,38 @@ var R=null,nTaken=U.units.filter(function(u){return u.t}).length;
 var RANK=(S.meta.prefs&&window.BRModel)?BRModel.rank(U.units,S.meta.prefs):[];
 var ctx={units:U.units,lastQ:lastQ,queue:Q,drops:drops,caps:cap,shares:S.quotaModel.scenarios,bookedByBlock:nowTaken,quotaSnap:quotaSnap,targets:TARGETS,ranked:RANK.map(function(x){return x.key}),
   par:window.BRModel?BRModel.learnFloor(U.units):null,
+  stackHistory:S.stackHistory,queueLog:log,taken:taken,asOf:U.asOf,
   snaps:hist.map(function(h){return {n:sum(blocks,function(b){return h.taken[b]||0}),taken:h.taken}}).filter(function(s){return s.n>0&&s.n<nTaken})};
 var sig=window.BRModel?BRModel.cacheKey(U,S):null;
+var modelPending=false;
 function runModel(done){
   if(called||!window.BRModel)return done();
-  try{var c=JSON.parse(localStorage.getItem('br-model-v7')||'null');if(c&&c.sig===sig){R=c.R;return done()}}catch(e){}
-  var runs=[],i=0,LAMS=BRModel.LAMS;
-  (function step(){
-    if(i<LAMS.length){$('t-pick-s').textContent='Working it out, step '+(i+1)+' of '+LAMS.length+'…';setTimeout(function(){runs.push(BRModel.runLambda(ctx,LAMS[i++]));step()},30)}
-    else{R=BRModel.combine(runs);try{localStorage.setItem('br-model-v7',JSON.stringify({sig:sig,R:R}))}catch(e){}done()}
-  })();
+  var h=BRModel.historyIntervals(U.units,S.stackHistory,log);
+  if(!BRModel.recentThree(h)||!BRModel.completeInventory(U.units,h,lastQ,taken,U.asOf)){modelPending=true;return done()}
+  try{var c=JSON.parse(localStorage.getItem('br-model-hybrid-v1')||'null');if(c&&c.sig===sig){R=c.R;return done()}}catch(e){}
+  $('t-pick-s').textContent='Simulating recent demand and quotas…';
+  setTimeout(function(){
+    try{var run=BRModel.runRecent(ctx);if(run){R=BRModel.combine([run]);try{localStorage.setItem('br-model-hybrid-v1',JSON.stringify({sig:sig,R:R}))}catch(e){}}else modelPending=true}
+    catch(e){modelPending=true;console.error('Booking forecast unavailable',e)}
+    done();
+  },30);
+}
+function drawTargetForecast(){
+  if(!window.BRModel)return;
+  var p=BRModel.targetForecast(U,S,{stacks:['200A-109','200A-111'],minFloor:14}),b=$('tf-rows');
+  b.textContent='';
+  $('tf-chance').textContent=p.chance==null?'—':pct(p.chance);
+  $('tf-note').textContent=p.available+' qualifying units free now'+(p.chance==null?' · '+p.reason:' · '+p.ahead+' queue numbers ahead · '+p.expected.toFixed(1)+' expected free at your turn');
+  $('tf-validation').textContent='';
+  if(p.chance==null)return;
+  b.appendChild(row('Recent 3 days',p.recent.k+' of '+p.recent.n+' bookings',pct(p.recentChance),'physical'));
+  b.appendChild(row('Historical demand',p.historical.k+' of '+p.historical.n+' bookings',pct(p.historicalChance),'physical'));
+  var d=p.distribution,add=function(a,z){return d.slice(a,z).reduce(function(t,x){return t+x},0)};
+  b.appendChild(row('None remaining','Modelled distribution',pct(d[0]||0)));
+  b.appendChild(row('Exactly one remaining','',pct(d[1]||0)));
+  b.appendChild(row('Two or three remaining','',pct(add(2,4))));
+  b.appendChild(row('Four or more remaining','',pct(add(4))));
+  var v=p.backtest;if(v.windows)$('tf-validation').textContent='Rolling backtest: '+v.windows+' overlapping two-day windows · mean absolute error '+v.scores.ensemble.mae.toFixed(2)+' flats · CRPS '+v.scores.ensemble.crps.toFixed(3)+' (lower is better). Limited history; sell-out odds not independently calibrated.';
 }
 function sv(u){return R?(R.survive[u.b+'-'+u.s+'-'+u.f]||0):null}
 function eligible(u){return R?(R.joint[u.b+'-'+u.s+'-'+u.f]||0):null}
@@ -489,9 +512,11 @@ function tiles(){
   $('t-appt').textContent=fd(apptDate,true);
   $('t-appt-s').textContent=actualAppt?'3:15 pm · Date and time reported by you':called?'Your number has been called.':'Community-based estimate; not an HDB confirmation.';
   drawDemandSummary();
+  drawTargetForecast();
   var tp=topPicks(1)[0];
   if(tp){$('t-pick').textContent=fl(tp.u.f)+'-'+tp.u.s;$('t-pick-s').textContent='Blk '+tp.u.b+' · $'+tp.u.p.toLocaleString('en-SG')+' · '+pct(R.pick[tp.key])+' modelled selection (assumed 86% Chinese share).'}
   else if(R){$('t-pick').textContent='None';$('t-pick-s').textContent='No unit in your order is projected to be free.'}
+  else if(modelPending||called){$('t-pick').textContent='—';$('t-pick-s').textContent=called?'Your queue has been called.':'Forecast paused until completed booking and queue figures reconcile.'}
 }
 function topPicks(n){return R&&R.pick?RANK.filter(function(x){return R.pick[x.key]>0}).sort(function(a,b){return R.pick[b.key]-R.pick[a.key]}).slice(0,n):[]}
 function drawLand(){
@@ -499,9 +524,9 @@ function drawLand(){
   var box=$('l-rows'),bu=$('l-units'),rest={free:0,p:0,n:0};box.textContent='';bu.textContent='';
   (S.meta.prefs.groups||[]).forEach(function(g){var rows=RANK.filter(function(x){return x.grp===g.id}),free=rows.filter(function(x){return !x.u.t}).length,p=R?sum(rows,function(x){return R.pick[x.key]||0}):null;
     if(R&&p<.01){rest.free+=free;rest.p+=p;rest.n++;return}
-    box.appendChild(row(g.label,free+' free now',R?pct(p):'…'))});
+    box.appendChild(row(g.label,free+' free now',R?pct(p):modelPending||called?'—':'…'))});
   if(rest.n)box.appendChild(row('Everything further down your list',rest.free+' free now',pct(rest.p)));
-  if(!R){$('h-land').textContent='Working it out…';return}
+  if(!R){$('h-land').textContent=modelPending||called?'Forecast unavailable':'Working it out…';$('l-lead').textContent=modelPending||called?'No fresh projection is available; current availability is shown.':'Working it out…';return}
   var tops=topPicks(3),t0=tops[0];
   tops.forEach(function(x){bu.appendChild(row('Blk '+x.u.b+' '+fl(x.u.f)+'-'+x.u.s,'$'+x.u.p.toLocaleString('en-SG')+' · '+pct(sv(x.u))+' physically free · '+pct(eligible(x.u))+' both free AND Chinese-eligible',pct(R.pick[x.key]),'modelled pick'))});
   $('l-lead').textContent=t0?'With an assumed 86% Chinese booking share, the model most often selects Blk '+t0.u.b+' '+fl(t0.u.f)+'-'+t0.u.s+' at $'+t0.u.p.toLocaleString('en-SG')+': '+pct(R.pick[t0.key])+'.':'No eligible unit in your ranking was selected in the illustrative reference scenario.';

@@ -5,9 +5,9 @@ window.BR_STATE={
     "queue": 462,
     "ethnicity": "Chinese",
     "minFloor": 12,
-    "lastChecked": "2026-12-07T13:33:00+08:00",
+    "lastChecked": "2026-12-07T16:45:00+08:00",
     "unitsAsOf": "2026-12-07",
-    "note": "7 Dec 2026 lunchtime community sheet snapshot at 13:33 SGT: 391 booked, 597 available (+10 since 4 Dec). Queue log lists 430, 391 booked and 39 cumulative drop-outs (8 today), matching the grid; these same-day figures are provisional until the selection session is complete. Queue-based forecasts retain the last completed queue log (4 Dec). All 988 unit prices and statuses reconciled.",
+    "note": "7 Dec 2026 late-afternoon community sheet figures checked at 16:45 SGT: 430 queue numbers reported, 397 flats booked, 33 cumulative drop-outs (2 today); all 988 price and availability cells reconciled. Source last modified at 16:10 SGT, so subject to any subsequent corrections.",
     "targetStacks": [
       "200A-111",
       "200A-109",
@@ -571,6 +571,13 @@ window.BR_STATE={
       "taken": 381,
       "appts": 18,
       "source": "Completed 4 Dec 2026 Queue log and matching colour-coded booked flats"
+    },
+    {
+      "d": "2026-12-07",
+      "last": 430,
+      "taken": 397,
+      "appts": 18,
+      "source": "7 Dec 2026 late-afternoon Queue log and matching colour-coded booked flats (checked 16:45 SGT)"
     }
   ],
   "blockHistory": [
@@ -757,16 +764,15 @@ window.BR_STATE={
     },
     {
       "d": "2026-12-07",
-      "src": "4-Room Price Chart, 7 Dec 2026 13:33 SGT provisional grid",
+      "src": "4-Room Price Chart, 7 Dec 2026 late-afternoon booked units",
       "taken": {
-        "201A": 88,
-        "200B": 30,
-        "200A": 59,
+        "201A": 92,
+        "200B": 31,
+        "200A": 60,
         "201B": 83,
         "204A": 75,
         "204B": 56
-      },
-      "provisional": true
+      }
     }
   ],
   "quotaSnap": {
@@ -4699,7 +4705,7 @@ window.BR_STATE={
     },
     {
       "d": "2026-12-07",
-      "provisional": true,
+      "provisional": false,
       "booked": [
         "200A-109-46",
         "200A-111-46",
@@ -4753,6 +4759,7 @@ window.BR_STATE={
         "200A-109-22",
         "200A-111-22",
         "200A-111-21",
+        "200A-109-20",
         "200A-111-20",
         "200A-111-19",
         "200A-111-18",
@@ -4780,6 +4787,7 @@ window.BR_STATE={
         "200B-131-43",
         "200B-125-42",
         "200B-127-42",
+        "200B-131-42",
         "200B-125-41",
         "200B-127-41",
         "200B-129-33",
@@ -4835,9 +4843,11 @@ window.BR_STATE={
         "201A-145-38",
         "201A-147-38",
         "201A-141-37",
+        "201A-145-37",
         "201A-147-37",
         "201A-141-36",
         "201A-143-36",
+        "201A-145-36",
         "201A-147-36",
         "201A-141-35",
         "201A-145-35",
@@ -4845,6 +4855,7 @@ window.BR_STATE={
         "201A-141-34",
         "201A-147-34",
         "201A-141-33",
+        "201A-145-33",
         "201A-147-33",
         "201A-141-32",
         "201A-145-32",
@@ -4865,6 +4876,7 @@ window.BR_STATE={
         "201A-141-24",
         "201A-141-23",
         "201A-141-22",
+        "201A-147-22",
         "201A-141-21",
         "201A-141-20",
         "201A-141-19",

@@ -224,7 +224,7 @@ a{color:var(--accent)}
 <section class="card answers" aria-label="Summary">
   <div class="ans lead"><span class="k" id="appt-label">Est. appointment</span><span class="v" id="t-appt"></span><span class="s" id="t-appt-s"></span></div>
   <div class="ans"><span class="k">Modelled pick</span><span class="v" id="t-pick">…</span><span class="s" id="t-pick-s">Working it out…</span></div>
-  <div class="demand-summary" id="target-forecast"><h3>Chance of 109 or 111 · floor 14+</h3><div class="ans"><span class="v" id="tf-chance">…</span><span class="s" id="tf-note"></span></div><div class="rows" id="tf-rows"></div><p class="small muted" id="tf-validation"></p><p class="small muted">Physical availability only; ethnic quota eligibility is estimated separately. Model sensitivity is not a confidence interval. All prices included.</p></div>
+  <div class="demand-summary" id="target-forecast"><h3 id="tf-title">Chance of shortlisted unit</h3><div class="ans"><span class="v" id="tf-chance">…</span><span class="s" id="tf-note"></span></div><div class="rows" id="tf-rows"></div><p class="small muted" id="tf-validation"></p><p class="small muted">Physical availability only; ethnic quota eligibility is estimated separately. Model sensitivity is not a confidence interval. Demand for lower floors may rise as higher floors sell out; the group model does not fully capture that substitution.</p></div>
   <div class="demand-summary">
     <h3>Demand across all stacks</h3>
     <p class="small muted" id="ds-date"></p>
@@ -340,7 +340,7 @@ a{color:var(--accent)}
     <ul class="small">
       <li><b>From the sheet:</b> prices, taken units, last queue number, units taken and drop-outs per day. Source: <a href="https://docs.google.com/spreadsheets/d/1uhp9A37zBUt58wJSPYxYXBc1kjjOq-glPlmHF1Vn5B0/edit">berlayar_rise_chart_Public</a>.</li>
       <li id="about-quota"></li>
-      <li><b>Projection at your turn:</b> stack demand uses the last three completed selection days (half a booking of smoothing per stack); the simulator learns floor weights, removes selected units and simulates drop-outs and three Chinese-quota scenarios. The separate 109/111 floor 14+ estimate averages recent and historical beta-binomial distributions with dropout uncertainty, before quota restrictions. Rolling two-day backtesting uses only earlier snapshots and the actual booking total; it tests demand allocation, not calibrated sell-out odds. Forecasts pause when the current unit grid and completed queue log disagree.</li>
+      <li><b>Projection at your turn:</b> stack demand uses the last three completed selection days (half a booking of smoothing per stack); the simulator learns floor weights, removes selected units and simulates drop-outs and three Chinese-quota scenarios. The separate shortlisted-unit estimate averages recent and historical beta-binomial distributions with dropout uncertainty, before quota restrictions. Rolling two-day backtesting uses only earlier snapshots and the actual booking total; it tests demand allocation, not calibrated sell-out odds. Forecasts pause when the current unit grid and completed queue log disagree.</li>
       <li id="about-floor"></li>
       <li><b>Appointment date:</b> queue 462 has a user-reported 9 December, 3:15 pm appointment; other dates use community reports or forecasts. Bookings are updated separately.</li>
       <li id="about-redhill"></li>
@@ -433,7 +433,9 @@ function runModel(done){
 }
 function drawTargetForecast(){
   if(!window.BRModel)return;
-  var p=BRModel.targetForecast(U,S,{stacks:['200A-109','200A-111'],minFloor:14}),b=$('tf-rows');
+  var group=S.meta.forecastGroup||{label:'Chance of 109 or 111 · floor 14+',stacks:['200A-109','200A-111'],minFloor:14};
+  $('tf-title').textContent=group.label;
+  var p=BRModel.targetForecast(U,S,group),b=$('tf-rows');
   b.textContent='';
   $('tf-chance').textContent=p.chance==null?'—':pct(p.chance);
   $('tf-note').textContent=p.available+' qualifying units free now'+(p.chance==null?' · '+p.reason:' · '+p.ahead+' queue numbers ahead · '+p.expected.toFixed(1)+' expected free at your turn');

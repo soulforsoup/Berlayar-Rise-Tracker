@@ -11,410 +11,96 @@ window.BR_STATE={
     "targetStacks": [
       "200A-111",
       "200A-109",
-      "200B-127",
-      "200B-125",
-      "201A-143"
+      "201A-147",
+      "201A-145"
     ],
     "prefs": {
       "budget": 751600,
       "groups": [
         {
-          "id": "six",
-          "label": "Your top five: 111, 109, 127, 125, 143 (floor 12+)"
+          "id": "200A-111",
+          "label": "Stack 111 · floors 16–12"
         },
         {
-          "id": "backup",
-          "label": "Your previous six stacks as backups (floor 12+)"
+          "id": "200A-109",
+          "label": "Stack 109 · floors 21–14"
         },
         {
-          "id": "other",
-          "label": "Other previously ranked stacks (floor 18+)"
+          "id": "201A-147",
+          "label": "Stack 147 · floors 21–18"
         },
         {
-          "id": "mid",
-          "label": "Floors 12–17 in other backup stacks"
-        },
-        {
-          "id": "low",
-          "label": "Floors 11 and below"
+          "id": "201A-145",
+          "label": "Stack 145 · floors 22–18"
         }
       ],
-      "note": "Preference order updated 4 Dec 2026: 200A-111, 200A-109, 200B-127, 200B-125, 201A-143; all five ranked by stack first, floors 12+ within the existing S$751,600 budget and with previously specified floor orders retained. Prior backup stacks and other previously ranked stacks follow, then lower floors. Stack 141 is no longer a primary preference and remains only a last-resort low-floor fallback. Physical availability and Chinese eligibility are estimates.",
       "steps": [
         {
-          "grp": "six",
+          "grp": "200A-111",
           "stacks": [
             "200A-111"
           ],
           "min": 12,
-          "floors": [
-            25,
-            24,
-            23
-          ]
+          "max": 16
         },
         {
-          "grp": "six",
+          "grp": "200A-109",
           "stacks": [
             "200A-109"
           ],
-          "min": 12,
-          "floors": [
-            25,
-            24,
-            23
-          ]
+          "min": 14,
+          "max": 21
         },
         {
-          "grp": "six",
-          "stacks": [
-            "200B-127"
-          ],
-          "min": 12,
-          "floors": [
-            25,
-            24,
-            23
-          ]
-        },
-        {
-          "grp": "six",
-          "stacks": [
-            "200B-125"
-          ],
-          "min": 12,
-          "floors": [
-            25,
-            24,
-            23
-          ]
-        },
-        {
-          "grp": "six",
-          "stacks": [
-            "201A-143"
-          ],
-          "min": 12,
-          "floors": [
-            30,
-            28,
-            27
-          ]
-        },
-        {
-          "grp": "backup",
-          "stacks": [
-            "204A-100"
-          ],
-          "min": 12,
-          "floors": [
-            18,
-            19,
-            17,
-            16,
-            20,
-            21,
-            22,
-            15,
-            14,
-            13,
-            12
-          ]
-        },
-        {
-          "grp": "backup",
-          "stacks": [
-            "204A-102"
-          ],
-          "min": 12,
-          "floors": [
-            18,
-            19,
-            17,
-            16,
-            20,
-            21,
-            22,
-            15,
-            14,
-            13,
-            12
-          ]
-        },
-        {
-          "grp": "backup",
-          "stacks": [
-            "201B-151"
-          ],
-          "min": 12,
-          "floors": [
-            18,
-            19,
-            17,
-            16,
-            20,
-            21,
-            15,
-            14,
-            13,
-            12
-          ]
-        },
-        {
-          "grp": "backup",
-          "stacks": [
-            "204B-116"
-          ],
-          "min": 12,
-          "floors": [
-            18,
-            19,
-            17,
-            16,
-            15,
-            14,
-            20,
-            13,
-            12
-          ]
-        },
-        {
-          "grp": "backup",
-          "stacks": [
-            "204B-118"
-          ],
-          "min": 12,
-          "floors": [
-            18,
-            19,
-            17,
-            16,
-            15,
-            14,
-            20,
-            13,
-            12
-          ]
-        },
-        {
-          "grp": "backup",
-          "stacks": [
-            "201B-149"
-          ],
-          "min": 12,
-          "floors": [
-            18,
-            19,
-            17,
-            16,
-            20,
-            21,
-            15,
-            14,
-            13,
-            12
-          ]
-        },
-        {
-          "grp": "other",
-          "stacks": [
-            "204A-106"
-          ],
-          "min": 18,
-          "floors": [
-            23,
-            25,
-            24
-          ]
-        },
-        {
-          "grp": "other",
-          "stacks": [
-            "204A-104"
-          ],
-          "min": 18,
-          "floors": [
-            23,
-            25,
-            24
-          ]
-        },
-        {
-          "grp": "other",
-          "stacks": [
-            "204B-122"
-          ],
-          "min": 18,
-          "floors": [
-            25,
-            24,
-            23
-          ]
-        },
-        {
-          "grp": "other",
-          "stacks": [
-            "201B-155"
-          ],
-          "min": 18,
-          "floors": [
-            30,
-            29,
-            28
-          ]
-        },
-        {
-          "grp": "other",
-          "stacks": [
-            "200A-115"
-          ],
-          "min": 18,
-          "floors": [
-            25,
-            24,
-            23
-          ]
-        },
-        {
-          "grp": "other",
-          "stacks": [
-            "200A-113"
-          ],
-          "min": 18,
-          "floors": [
-            25,
-            24,
-            23
-          ]
-        },
-        {
-          "grp": "other",
+          "grp": "201A-147",
           "stacks": [
             "201A-147"
           ],
           "min": 18,
-          "floors": [
-            25,
-            24,
-            23
-          ]
+          "max": 21
         },
         {
-          "grp": "other",
+          "grp": "201A-145",
           "stacks": [
             "201A-145"
           ],
           "min": 18,
-          "floors": [
-            25,
-            24,
-            23
-          ]
-        },
-        {
-          "grp": "other",
-          "stacks": [
-            "200B-131"
-          ],
-          "min": 18,
-          "floors": [
-            25,
-            24,
-            23
-          ]
-        },
-        {
-          "grp": "other",
-          "stacks": [
-            "200B-129"
-          ],
-          "min": 18,
-          "floors": [
-            25,
-            24,
-            23
-          ]
-        },
-        {
-          "grp": "other",
-          "stacks": [
-            "204B-120"
-          ],
-          "min": 18,
-          "floors": [
-            25,
-            24,
-            23
-          ]
-        },
-        {
-          "grp": "other",
-          "stacks": [
-            "201B-153"
-          ],
-          "min": 18,
-          "floors": [
-            30,
-            29,
-            28
-          ]
-        },
-        {
-          "grp": "mid",
-          "stacks": [
-            "204A-106",
-            "204A-104",
-            "204B-122",
-            "201B-155",
-            "200A-115",
-            "200A-113",
-            "201A-147",
-            "201A-145",
-            "200B-131",
-            "200B-129",
-            "204B-120",
-            "201B-153"
-          ],
-          "min": 12,
-          "max": 17
-        },
-        {
-          "grp": "low",
-          "stacks": [
-            "200A-111",
-            "200A-109",
-            "200B-127",
-            "200B-125",
-            "201A-143",
-            "201B-149",
-            "201B-151",
-            "204A-100",
-            "204A-102",
-            "204B-116",
-            "204B-118",
-            "204A-106",
-            "204A-104",
-            "204B-122",
-            "201B-155",
-            "200A-115",
-            "200A-113",
-            "201A-147",
-            "201A-145",
-            "200B-131",
-            "200B-129",
-            "204B-120",
-            "201B-153",
-            "201A-141"
-          ],
-          "max": 11
+          "max": 22
         }
-      ]
+      ],
+      "note": "Updated shortlist: 111 floors 16–12, then 109 floors 21–14, then 147 floors 21–18, then 145 floors 22–18. Higher floors first within each stack. Previous alternatives are not included in the ranked shortlist; budget unchanged. Physical availability and Chinese eligibility are estimates."
     },
     "appointment": {
       "queue": 462,
       "date": "2026-12-09",
       "time": "15:15",
       "source": "applicant"
+    },
+    "forecastGroup": {
+      "label": "Chance of any shortlisted unit",
+      "ranges": [
+        {
+          "stack": "200A-111",
+          "min": 12,
+          "max": 16
+        },
+        {
+          "stack": "200A-109",
+          "min": 14,
+          "max": 21
+        },
+        {
+          "stack": "201A-147",
+          "min": 18,
+          "max": 21
+        },
+        {
+          "stack": "201A-145",
+          "min": 18,
+          "max": 22
+        }
+      ],
+      "budget": 751600
     }
   },
   "queueLog": [

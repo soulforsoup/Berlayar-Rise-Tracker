@@ -340,7 +340,7 @@ a{color:var(--accent)}
     <ul class="small">
       <li><b>From the sheet:</b> prices, taken units, last queue number, units taken and drop-outs per day. Source: <a href="https://docs.google.com/spreadsheets/d/1uhp9A37zBUt58wJSPYxYXBc1kjjOq-glPlmHF1Vn5B0/edit">berlayar_rise_chart_Public</a>.</li>
       <li id="about-quota"></li>
-      <li><b>Projection at your turn:</b> stack demand uses the last three completed selection days (half a booking of smoothing per stack); the simulator learns floor weights, removes selected units and simulates drop-outs and three Chinese-quota scenarios. The separate shortlisted-unit estimate averages recent and historical beta-binomial distributions with dropout uncertainty, before quota restrictions. Rolling two-day backtesting uses only earlier snapshots and the actual booking total; it tests demand allocation, not calibrated sell-out odds. Forecasts pause when the current unit grid and completed queue log disagree.</li>
+      <li><b>Projection at your turn:</b> stack demand uses the last three completed selection days (half a booking of smoothing per stack); the simulator learns floor weights, removes selected units and simulates drop-outs and three Chinese-quota scenarios. The separate shortlisted-unit estimate averages recent and historical beta-binomial distributions with dropout uncertainty, before quota restrictions. Rolling two-day backtesting uses only earlier snapshots and the actual booking total; it tests demand allocation, not calibrated sell-out odds. Provisional forecasts use the matching captured inventory and assume the reported queue position has completed; provisional bookings are excluded from backtesting and dropout fitting.</li>
       <li id="about-floor"></li>
       <li><b>Appointment date:</b> queue 462 has a user-reported 9 December, 3:15 pm appointment; other dates use community reports or forecasts. Bookings are updated separately.</li>
       <li id="about-redhill"></li>
@@ -421,10 +421,10 @@ var sig=window.BRModel?BRModel.cacheKey(U,S):null;
 var modelPending=false;
 function runModel(done){
   if(called||!window.BRModel)return done();
-  var h=BRModel.historyIntervals(U.units,S.stackHistory,log);
-  if(!BRModel.recentThree(h)||!BRModel.completeInventory(U.units,h,lastQ,taken,U.asOf)){modelPending=true;return done()}
+  var projection=BRModel.projectionHistory(U.units,S.stackHistory,log,U.asOf);
+  if(!projection){modelPending=true;return done()}
   try{var c=JSON.parse(localStorage.getItem('br-model-hybrid-v1')||'null');if(c&&c.sig===sig){R=c.R;return done()}}catch(e){}
-  $('t-pick-s').textContent='Simulating recent demand and quotas…';
+  $('t-pick-s').textContent=L.provisional?'Simulating provisional demand and quotas…':'Simulating recent demand and quotas…';
   setTimeout(function(){
     try{var run=BRModel.runRecent(ctx);if(run){R=BRModel.combine([run]);try{localStorage.setItem('br-model-hybrid-v1',JSON.stringify({sig:sig,R:R}))}catch(e){}}else modelPending=true}
     catch(e){modelPending=true;console.error('Booking forecast unavailable',e)}
@@ -438,7 +438,7 @@ function drawTargetForecast(){
   var p=BRModel.targetForecast(U,S,group),b=$('tf-rows');
   b.textContent='';
   $('tf-chance').textContent=p.chance==null?'—':pct(p.chance);
-  $('tf-note').textContent=p.available+' qualifying units free now'+(p.chance==null?' · '+p.reason:' · '+p.ahead+' queue numbers ahead · '+p.expected.toFixed(1)+' expected free at your turn');
+  $('tf-note').textContent=p.available+' qualifying units free now'+(p.chance==null?' · '+p.reason:' · '+p.ahead+' queue numbers ahead · '+p.expected.toFixed(1)+' expected free at your turn'+(p.provisional?' · provisional: assumes queue '+lastQ+' completed':'') );
   $('tf-validation').textContent='';
   if(p.chance==null)return;
   b.appendChild(row('Recent 3 days',p.recent.k+' of '+p.recent.n+' bookings',pct(p.recentChance),'physical'));
@@ -516,9 +516,9 @@ function tiles(){
   drawDemandSummary();
   drawTargetForecast();
   var tp=topPicks(1)[0];
-  if(tp){$('t-pick').textContent=fl(tp.u.f)+'-'+tp.u.s;$('t-pick-s').textContent='Blk '+tp.u.b+' · $'+tp.u.p.toLocaleString('en-SG')+' · '+pct(R.pick[tp.key])+' modelled selection (assumed 86% Chinese share).'}
+  if(tp){$('t-pick').textContent=fl(tp.u.f)+'-'+tp.u.s;$('t-pick-s').textContent='Blk '+tp.u.b+' · $'+tp.u.p.toLocaleString('en-SG')+' · '+pct(R.pick[tp.key])+' modelled selection (assumed 86% Chinese share).'+(L.provisional?' Provisional: assumes queue '+lastQ+' completed.':'')}
   else if(R){$('t-pick').textContent='None';$('t-pick-s').textContent='No unit in your order is projected to be free.'}
-  else if(modelPending||called){$('t-pick').textContent='—';$('t-pick-s').textContent=called?'Your queue has been called.':'Forecast paused until completed booking and queue figures reconcile.'}
+  else if(modelPending||called){$('t-pick').textContent='—';$('t-pick-s').textContent=called?'Your queue has been called.':'Forecast unavailable until inventory and queue inputs are usable.'}
 }
 function topPicks(n){return R&&R.pick?RANK.filter(function(x){return R.pick[x.key]>0}).sort(function(a,b){return R.pick[b.key]-R.pick[a.key]}).slice(0,n):[]}
 function drawLand(){
@@ -567,7 +567,7 @@ function drawMap(){
       m.appendChild(c)})}
   var av=U.units.filter(function(u){return u.b===curBlock&&!u.t&&u.f>=minFloor}),then=av.filter(function(u){return R&&sv(u)>=.5});
   var cheap=then.slice().sort(function(a,b){return a.p-b.p})[0];
-  $('u-sum').textContent='Blk '+curBlock+': '+av.length+' physically unbooked units on floor '+minFloor+'+ now'+(R?'; ≈'+Math.round(sum(av,sv))+' physically free and ≈'+Math.round(sum(av,eligible))+' jointly free AND Chinese-eligible at your turn (assumed 86% share)':'')+'. Quota forecasts start from the reported 27 Nov balances; later usage is estimated.';
+  $('u-sum').textContent='Blk '+curBlock+': '+av.length+' physically unbooked units on floor '+minFloor+'+ now'+(L.provisional?' · provisional forecast assumes queue '+lastQ+' completed':'')+(R?'; ≈'+Math.round(sum(av,sv))+' physically free and ≈'+Math.round(sum(av,eligible))+' jointly free AND Chinese-eligible at your turn (assumed 86% share)':'')+'. Quota forecasts start from the reported 27 Nov balances; later usage is estimated.';
 }
 
 /* ---- charts ---- */

@@ -7,7 +7,7 @@ window.BR_STATE={
     "minFloor": 12,
     "lastChecked": "2026-12-08T16:54:44+08:00",
     "unitsAsOf": "2026-12-08",
-    "note": "8 Dec applicant HDB capture, 16:54 SGT: all 988 unit prices and statuses reconciled, 409 unavailable and 579 available. Queue 442 is reported by community sheet; completed booking/dropout totals are unconfirmed (7 Dec sheet reports 399 vs 397 in prior grid). Forecast paused pending reconciliation. Latest captured quotas: 200A 85/38/17, 200B 125/37/19, 201A 80/33/12, 201B 73/32/16, 204A 59/30/15, 204B 62/27/6 (C/M/IO).",
+    "note": "8 Dec applicant HDB capture, 16:54 SGT: all 988 unit prices and statuses reconciled, 409 unavailable and 579 available. Queue 442 is reported by community sheet; completed booking/dropout totals are unconfirmed (7 Dec sheet reports 399 vs 397 in prior grid). Provisional forecast active, assuming queue 442 has completed; final booking and dropout figures are awaiting confirmation. Latest captured quotas: 200A 85/38/17, 200B 125/37/19, 201A 80/33/12, 201B 73/32/16, 204A 59/30/15, 204B 62/27/6 (C/M/IO).",
     "targetStacks": [
       "200A-111",
       "200A-109",

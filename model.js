@@ -24,7 +24,7 @@ function beta(a,b,r){var x=gamma(a,r),y=gamma(b,r);return x/(x+y)}
    A Gaussian prior keeps small or unusual samples from producing extreme
    weights. Height, views and floor-dependent prices are confounded, so
    these are descriptive preferences, not causal estimates. */
-var VERSION='hybrid-demand-v2';
+var VERSION='hybrid-demand-v3';
 var PAR={floor:Math.log(2),top2:Math.log(1.25)};
 var PRIOR_SD={floor:0.65,top2:0.60};
 var LEGACY_PAR={floor:1.75,top2:1.5};
@@ -40,6 +40,7 @@ function cacheKey(data,state){
     blockHistory:state.blockHistory,
     stackHistory:state.stackHistory,
     quotaSnap:state.quotaSnap,
+    capturedQuota:state.meta.latestCapturedQuota,
     quotaModel:state.quotaModel,
     redhill:state.redhill,
     queue:state.meta.queue,
@@ -292,14 +293,32 @@ function completeInventory(units,h,lastQ,taken,asOf){
   var booked=new Set(h.last.booked);
   return units.every(function(u){return !!u.t===booked.has(unitKey(u))});
 }
+/* Provisional queue position is an explicit assumption, not a confirmed count.
+   Permit only a matching latest inventory snapshot with monotone additions.
+   Never include provisional intervals in backtest or dropout fitting. */
+function projectionHistory(units,history,queueLog,asOf){
+  var h=historyIntervals(units,history,queueLog),logs=(queueLog||[]).slice().sort(function(a,b){return a.d.localeCompare(b.d)}),L=logs[logs.length-1],confirmed=logs.filter(function(q){return !q.provisional}).pop(),recent=recentThree(h);
+  if(!L||!confirmed||!recent)return null;
+  if(!L.provisional)return completeInventory(units,h,L.last,L.taken,asOf)?{h:h,recent:recent,latest:L,confirmed:confirmed,intervals:h.intervals,provisional:false}:null;
+  if(L.d!==asOf||!h.last||h.last.d!==confirmed.d||confirmed.d>=L.d||L.last<=confirmed.last)return null;
+  var snap=(history||[]).find(function(x){return x.d===L.d&&x.provisional&&Array.isArray(x.booked)});
+  if(!snap||new Set(snap.booked).size!==snap.booked.length||!completeInventory(units,{last:snap},L.last,L.taken,asOf))return null;
+  var before=new Set(h.last.booked),after=new Set(snap.booked);
+  if(!h.last.booked.every(function(k){return after.has(k)}))return null;
+  var added=units.filter(function(u){return u.t&&!before.has(unitKey(u))});
+  if(added.length!==L.taken-confirmed.taken||added.length>L.last-confirmed.last)return null;
+  var interval={from:confirmed.d,d:L.d,days:1,n:added.length,units:added,provisional:true};
+  return {h:h,recent:recent.slice(1).concat(interval),latest:L,confirmed:confirmed,intervals:h.intervals.concat(interval),provisional:true};
+}
 function runRecent(ctx,opt){
   opt=opt||{};
-  var h=historyIntervals(ctx.units,ctx.stackHistory,ctx.queueLog),recent=recentThree(h);
-  if(!recent||!completeInventory(ctx.units,h,ctx.lastQ,ctx.taken,ctx.asOf))return null;
+  var projection=projectionHistory(ctx.units,ctx.stackHistory,ctx.queueLog,ctx.asOf);
+  if(!projection||projection.latest.last!==ctx.lastQ||projection.latest.taken!==ctx.taken)return null;
+  var recent=projection.recent;
   var P=prep(ctx.units,ctx.par||learnFloor(ctx.units)),cnt=new Map();
   recent.forEach(function(d){d.units.forEach(function(u){var id=u.b+'-'+u.s;cnt.set(id,(cnt.get(id)||0)+1)})});
   var cal={P:P,a:P.st.map(function(s){return Math.log((cnt.get(s.id)||0)+.5)}),lam:0};
-  var base={cal:cal,lastQ:ctx.lastQ,queue:ctx.queue,drops:ctx.drops,called:ctx.lastQ,caps:ctx.caps,bookedByBlock:ctx.bookedByBlock,quotaSnap:ctx.quotaSnap,targets:ctx.targets,ranked:ctx.ranked,seed:462};
+  var base={cal:cal,lastQ:ctx.lastQ,queue:ctx.queue,drops:projection.confirmed.last-projection.confirmed.taken,called:projection.confirmed.last,caps:ctx.caps,bookedByBlock:ctx.bookedByBlock,quotaSnap:ctx.quotaSnap,targets:ctx.targets,ranked:ctx.ranked,seed:462};
   function sim(share,n){return forecast(Object.assign({},base,{chineseShare:share,sims:n}))}
   return {lam:0,loss:0,fc:sim(ctx.shares.reference,opt.sims||1000),low:sim(ctx.shares.low,opt.edgeSims||500),high:sim(ctx.shares.high,opt.edgeSims||500)};
 }
@@ -338,19 +357,18 @@ function scoreTarget(h,match){
   return {windows:rows.length,scores:scores,rows:rows};
 }
 function targetForecast(data,state,group){
-  var units=data.units,log=(state.queueLog||[]).filter(function(q){return !q.provisional}),L=log[log.length-1];
+  var units=data.units,projection=projectionHistory(units,state.stackHistory,state.queueLog,data.asOf),L=projection&&projection.latest;
   var match=function(u){var id=u.b+'-'+u.s;return (group.budget==null||u.p<=group.budget)&&(Array.isArray(group.ranges)?group.ranges.some(function(r){return r.stack===id&&u.f>=r.min&&u.f<=r.max}):group.stacks.indexOf(id)>=0&&u.f>=group.minFloor)};
   var available=units.filter(function(u){return !u.t&&match(u)}).length;
-  var h=historyIntervals(units,state.stackHistory,log),recent=recentThree(h);
-  if(!L||!recent||!completeInventory(units,h,L.last,L.taken,data.asOf))return {available:available,reason:'Awaiting three consecutive completed snapshots and a matching queue log.'};
-  var ahead=Math.max(0,state.meta.queue-1-L.last),c3=groupCounts(recent,match),cl=groupCounts(h.intervals,match);
+  if(!projection)return {available:available,reason:'Awaiting a matching inventory snapshot and usable queue position.'};
+  var ahead=Math.max(0,state.meta.queue-1-L.last),c3=groupCounts(projection.recent,match),cl=groupCounts(projection.intervals,match);
   if(!c3.n||!cl.n||state.meta.queue<=L.last)return {available:available,reason:'Forecast unavailable for the recorded queue position or insufficient bookings.'};
-  var bookingMass=betaBinomial(ahead,L.taken+1,L.last-L.taken+1);
+  var C=projection.confirmed,bookingMass=betaBinomial(ahead,C.taken+1,C.last-C.taken+1);
   function project(c){var p=Array(available+1).fill(0);bookingMass.forEach(function(w,n){demandMass(n,c).forEach(function(v,k){p[Math.max(0,available-k)]+=w*v})});return p}
   var pr=project(c3),ph=project(cl),pe=mixMass(pr,ph);
   function chance(p){return Math.max(0,Math.min(1,1-p[0]))}
-  return {available:available,ahead:ahead,recent:c3,historical:cl,chance:chance(pe),recentChance:chance(pr),historicalChance:chance(ph),expected:pe.reduce(function(t,x,j){return t+x*j},0),distribution:pe,backtest:scoreTarget(h,match)};
+  return {available:available,ahead:ahead,recent:c3,historical:cl,chance:chance(pe),recentChance:chance(pr),historicalChance:chance(ph),expected:pe.reduce(function(t,x,j){return t+x*j},0),distribution:pe,provisional:projection.provisional,backtest:scoreTarget(projection.h,match)};
 }
 
-root.BRModel={historyIntervals:historyIntervals,recentThree:recentThree,completeInventory:completeInventory,runRecent:runRecent,betaBinomial:betaBinomial,targetForecast:targetForecast,scoreTarget:scoreTarget,VERSION:VERSION,rank:rank,prep:prep,calibrate:calibrate,forecast:forecast,runLambda:runLambda,combine:combine,learnFloor:learnFloor,cacheKey:cacheKey,LAMS:LAMS,PAR:PAR,LEGACY_PAR:LEGACY_PAR,mulberry:mulberry};
+root.BRModel={projectionHistory:projectionHistory,historyIntervals:historyIntervals,recentThree:recentThree,completeInventory:completeInventory,runRecent:runRecent,betaBinomial:betaBinomial,targetForecast:targetForecast,scoreTarget:scoreTarget,VERSION:VERSION,rank:rank,prep:prep,calibrate:calibrate,forecast:forecast,runLambda:runLambda,combine:combine,learnFloor:learnFloor,cacheKey:cacheKey,LAMS:LAMS,PAR:PAR,LEGACY_PAR:LEGACY_PAR,mulberry:mulberry};
 })(typeof window!=='undefined'?window:globalThis);

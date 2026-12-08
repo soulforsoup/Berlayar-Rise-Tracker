@@ -24,7 +24,7 @@ function beta(a,b,r){var x=gamma(a,r),y=gamma(b,r);return x/(x+y)}
    A Gaussian prior keeps small or unusual samples from producing extreme
    weights. Height, views and floor-dependent prices are confounded, so
    these are descriptive preferences, not causal estimates. */
-var VERSION='hybrid-demand-v3';
+var VERSION='hybrid-demand-v4';
 var PAR={floor:Math.log(2),top2:Math.log(1.25)};
 var PRIOR_SD={floor:0.65,top2:0.60};
 var LEGACY_PAR={floor:1.75,top2:1.5};
@@ -285,8 +285,15 @@ function historyIntervals(units,history,queueLog){
   return {intervals:out,last:valid.length?valid[valid.length-1]:null};
 }
 function recentThree(h){
-  var a=h.intervals.slice(-3);
-  return a.length===3&&a.every(function(x,i){return x.days===1&&(!i||a[i-1].d===x.from)})&&h.last&&a[2].d===h.last.d?a:null;
+  // A reconciled multi-day interval can be used in aggregate, never assigned
+  // to invented daily unit selections. Use the shortest whole interval
+  // window covering at least three days (at most four).
+  var a=[],days=0,end=h.last&&h.last.d;
+  for(var i=h.intervals.length-1;i>=0&&days<3;i--){
+    var x=h.intervals[i];if(x.d!==end||x.days<1)return null;
+    a.unshift(x);days+=x.days;end=x.from;
+  }
+  return days>=3&&days<=4?a:null;
 }
 function completeInventory(units,h,lastQ,taken,asOf){
   if(!h.last||h.last.d!==asOf||h.last.booked.length!==taken||!Number.isInteger(lastQ)||lastQ<taken)return false;
@@ -308,7 +315,8 @@ function projectionHistory(units,history,queueLog,asOf){
   var added=units.filter(function(u){return u.t&&!before.has(unitKey(u))});
   if(added.length!==L.taken-confirmed.taken||added.length>L.last-confirmed.last)return null;
   var interval={from:confirmed.d,d:L.d,days:1,n:added.length,units:added,provisional:true};
-  return {h:h,recent:recent.slice(1).concat(interval),latest:L,confirmed:confirmed,intervals:h.intervals.concat(interval),provisional:true};
+  var all=h.intervals.concat(interval),window=recentThree({intervals:all,last:snap});
+  return window?{h:h,recent:window,latest:L,confirmed:confirmed,intervals:all,provisional:true}:null;
 }
 function runRecent(ctx,opt){
   opt=opt||{};
@@ -367,7 +375,7 @@ function targetForecast(data,state,group){
   function project(c){var p=Array(available+1).fill(0);bookingMass.forEach(function(w,n){demandMass(n,c).forEach(function(v,k){p[Math.max(0,available-k)]+=w*v})});return p}
   var pr=project(c3),ph=project(cl),pe=mixMass(pr,ph);
   function chance(p){return Math.max(0,Math.min(1,1-p[0]))}
-  return {available:available,ahead:ahead,recent:c3,historical:cl,chance:chance(pe),recentChance:chance(pr),historicalChance:chance(ph),expected:pe.reduce(function(t,x,j){return t+x*j},0),distribution:pe,provisional:projection.provisional,backtest:scoreTarget(projection.h,match)};
+  return {available:available,ahead:ahead,recentDays:projection.recent.reduce(function(t,x){return t+x.days},0),recent:c3,historical:cl,chance:chance(pe),recentChance:chance(pr),historicalChance:chance(ph),expected:pe.reduce(function(t,x,j){return t+x*j},0),distribution:pe,provisional:projection.provisional,backtest:scoreTarget(projection.h,match)};
 }
 
 root.BRModel={projectionHistory:projectionHistory,historyIntervals:historyIntervals,recentThree:recentThree,completeInventory:completeInventory,runRecent:runRecent,betaBinomial:betaBinomial,targetForecast:targetForecast,scoreTarget:scoreTarget,VERSION:VERSION,rank:rank,prep:prep,calibrate:calibrate,forecast:forecast,runLambda:runLambda,combine:combine,learnFloor:learnFloor,cacheKey:cacheKey,LAMS:LAMS,PAR:PAR,LEGACY_PAR:LEGACY_PAR,mulberry:mulberry};

@@ -5,9 +5,9 @@ window.BR_STATE={
     "queue": 462,
     "ethnicity": "Chinese",
     "minFloor": 12,
-    "lastChecked": "2026-12-08T16:54:44+08:00",
+    "lastChecked": "2026-12-08T20:13:00+08:00",
     "unitsAsOf": "2026-12-08",
-    "note": "8 Dec applicant HDB capture, 16:54 SGT: all 988 unit prices and statuses reconciled, 409 unavailable and 579 available. Queue 442 is reported by community sheet; completed booking/dropout totals are unconfirmed (7 Dec sheet reports 399 vs 397 in prior grid). Provisional forecast active, assuming queue 442 has completed; final booking and dropout figures are awaiting confirmation. Latest captured quotas: 200A 85/38/17, 200B 125/37/19, 201A 80/33/12, 201B 73/32/16, 204A 59/30/15, 204B 62/27/6 (C/M/IO).",
+    "note": "8 Dec: queue log and all 988 unit prices/statuses reconciled; 409 booked, 579 available, queue 442 completed, 10 bookings and 2 dropouts today, 33 cumulative dropouts. Revised 7 Dec total 399 differs from archived grid 397; exact dates of two bookings are unknown. Demand uses combined 7–8 Dec interval. Latest captured quotas (16:54 SGT): 200A 85/38/17, 200B 125/37/19, 201A 80/33/12, 201B 73/32/16, 204A 59/30/15, 204B 62/27/6 (C/M/IO).",
     "targetStacks": [
       "200A-111",
       "200A-109",
@@ -296,17 +296,17 @@ window.BR_STATE={
     {
       "d": "2026-12-07",
       "last": 430,
-      "taken": 397,
+      "taken": 399,
       "appts": 18,
-      "source": "7 Dec 2026 late-afternoon Queue log and matching colour-coded booked flats (checked 16:45 SGT)"
+      "source": "Revised community Queue log; exact two additional unit identifiers on 7 Dec unknown"
     },
     {
       "d": "2026-12-08",
       "last": 442,
       "taken": 409,
       "appts": 12,
-      "provisional": true,
-      "source": "Applicant HDB capture and community sheet scheduled queue; completed totals unconfirmed"
+      "provisional": false,
+      "source": "Completed community Queue log and matching HDB capture / 4-Room Price Chart"
     }
   ],
   "blockHistory": [
@@ -501,7 +501,8 @@ window.BR_STATE={
         "201B": 83,
         "204A": 75,
         "204B": 56
-      }
+      },
+      "provisional": true
     },
     {
       "d": "2026-12-08",
@@ -514,7 +515,7 @@ window.BR_STATE={
         "204A": 77,
         "204B": 58
       },
-      "provisional": true
+      "provisional": false
     }
   ],
   "quotaSnap": {
@@ -4447,7 +4448,7 @@ window.BR_STATE={
     },
     {
       "d": "2026-12-07",
-      "provisional": false,
+      "provisional": true,
       "booked": [
         "200A-109-46",
         "200A-111-46",
@@ -5261,7 +5262,7 @@ window.BR_STATE={
         "204B-118-7",
         "204B-116-6"
       ],
-      "provisional": true
+      "provisional": false
     }
   ],
   "otherAppts": [

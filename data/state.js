@@ -5,9 +5,9 @@ window.BR_STATE={
     "queue": 462,
     "ethnicity": "Chinese",
     "minFloor": 12,
-    "lastChecked": "2026-12-09T12:14:49+08:00",
+    "lastChecked": "2026-12-09T17:53:00+08:00",
     "unitsAsOf": "2026-12-09",
-    "note": "9 Dec 12:14 SGT HDB capture: 418 unavailable and 570 available across all 988 rows, matching estate counter. Nine newly unavailable since 8 Dec; latest three are 200A #19-109, #14-111 and #13-111. Queue progress unconfirmed; 451 is an inferred lower bound (442 confirmed plus nine newly unavailable, assuming bookings). Scheduled end 464 is not completed progress. Forecast conditional on that estimate. Latest captured quotas C/M/IO: 200A 83/37/17, 200B 123/37/19, 201A 78/33/12, 201B 72/32/16, 204A 59/30/15, 204B 61/27/6. Community spreadsheet last modified 13:44 SGT on 9 Dec: all 988 prices and statuses match the 12:14 HDB capture (418 booked/unavailable, 570 available). Today's completed queue and dropout totals remain unreported; sheet may lag actual selections.",
+    "note": "9 Dec 2026 completed community queue log and all 988 price/status cells reconciled: 425 booked, 563 available, queue 464 completed, 16 bookings and 6 dropouts today, 39 cumulative dropouts. Seven additional bookings since 12:14 HDB capture. Latest captured ethnic quotas are from 12:14 SGT, not end-of-day balances. Applicant queue 462 is within completed range; individual selection outcome unknown. Revised 7 Dec total 399 differs from archived grid 397; exact dates of two bookings unknown; demand uses combined 7–8 Dec interval.",
     "targetStacks": [
       "200A-111",
       "200A-109",
@@ -138,7 +138,7 @@ window.BR_STATE={
         }
       }
     },
-    "sheetAsOf": "2026-12-09T13:44:10.965+08:00"
+    "sheetAsOf": "2026-12-09T17:25:00.921+08:00"
   },
   "queueLog": [
     {
@@ -312,11 +312,11 @@ window.BR_STATE={
     },
     {
       "d": "2026-12-09",
-      "last": 451,
-      "taken": 418,
+      "last": 464,
+      "taken": 425,
       "appts": 22,
-      "provisional": true,
-      "source": "12:14 HDB capture; queue 451 inferred lower bound assuming nine new unavailable units are bookings. Scheduled end 464."
+      "provisional": false,
+      "source": "Completed 9 Dec community Queue log and all 988 matching 4-Room Price Chart cells, sheet modified 17:25 SGT"
     }
   ],
   "blockHistory": [
@@ -529,16 +529,16 @@ window.BR_STATE={
     },
     {
       "d": "2026-12-09",
-      "src": "12:14 HDB capture; estate counter matches",
+      "src": "Completed 9 Dec community price chart",
       "taken": {
-        "200A": 67,
-        "200B": 35,
-        "201A": 96,
+        "200A": 68,
+        "200B": 36,
+        "201A": 101,
         "201B": 84,
         "204A": 77,
         "204B": 59
       },
-      "provisional": true
+      "provisional": false
     }
   ],
   "quotaSnap": {
@@ -5347,6 +5347,7 @@ window.BR_STATE={
         "200A-111-20",
         "200A-109-19",
         "200A-111-19",
+        "200A-109-18",
         "200A-111-18",
         "200A-111-17",
         "200A-111-16",
@@ -5374,6 +5375,7 @@ window.BR_STATE={
         "200B-131-45",
         "200B-125-44",
         "200B-127-44",
+        "200B-131-44",
         "200B-125-43",
         "200B-127-43",
         "200B-131-43",
@@ -5413,6 +5415,7 @@ window.BR_STATE={
         "201A-145-45",
         "201A-147-45",
         "201A-141-44",
+        "201A-143-44",
         "201A-145-44",
         "201A-147-44",
         "201A-141-43",
@@ -5424,9 +5427,11 @@ window.BR_STATE={
         "201A-145-42",
         "201A-147-42",
         "201A-141-41",
+        "201A-143-41",
         "201A-145-41",
         "201A-147-41",
         "201A-141-40",
+        "201A-143-40",
         "201A-145-40",
         "201A-147-40",
         "201A-141-39",
@@ -5434,6 +5439,7 @@ window.BR_STATE={
         "201A-145-39",
         "201A-147-39",
         "201A-141-38",
+        "201A-143-38",
         "201A-145-38",
         "201A-147-38",
         "201A-141-37",
@@ -5461,6 +5467,7 @@ window.BR_STATE={
         "201A-145-30",
         "201A-147-30",
         "201A-141-28",
+        "201A-145-28",
         "201A-147-28",
         "201A-141-27",
         "201A-147-27",
@@ -5709,7 +5716,7 @@ window.BR_STATE={
         "204B-118-7",
         "204B-116-6"
       ],
-      "provisional": true
+      "provisional": false
     }
   ],
   "otherAppts": [

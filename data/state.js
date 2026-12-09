@@ -5,9 +5,9 @@ window.BR_STATE={
     "queue": 462,
     "ethnicity": "Chinese",
     "minFloor": 12,
-    "lastChecked": "2026-12-09T12:00:33+08:00",
+    "lastChecked": "2026-12-09T12:14:49+08:00",
     "unitsAsOf": "2026-12-09",
-    "note": "9 Dec noon HDB capture: 415 unavailable and 573 available across 988 unit rows; estate counter reports 570 remaining (three-unit discrepancy). Six newly unavailable units since 8 Dec, none shortlisted. Queue progress unconfirmed; 448 is a lower-bound estimate (442 confirmed plus six newly unavailable units, assuming bookings). Scheduled end 464 is not completed progress. Forecast conditional on that estimate. Latest captured quotas C/M/IO: 200A 83/37/17, 200B 123/37/19, 201A 78/33/12, 201B 72/32/16, 204A 59/30/15, 204B 61/27/6.",
+    "note": "9 Dec 12:14 SGT HDB capture: 418 unavailable and 570 available across all 988 rows, matching estate counter. Nine newly unavailable since 8 Dec; latest three are 200A #19-109, #14-111 and #13-111. Queue progress unconfirmed; 451 is an inferred lower bound (442 confirmed plus nine newly unavailable, assuming bookings). Scheduled end 464 is not completed progress. Forecast conditional on that estimate. Latest captured quotas C/M/IO: 200A 83/37/17, 200B 123/37/19, 201A 78/33/12, 201B 72/32/16, 204A 59/30/15, 204B 61/27/6.",
     "targetStacks": [
       "200A-111",
       "200A-109",
@@ -104,6 +104,7 @@ window.BR_STATE={
     },
     "latestCapturedQuota": {
       "d": "2026-12-09",
+      "capturedAt": "2026-12-09T12:14:49+08:00",
       "left": {
         "200A": {
           "C": 83,
@@ -310,11 +311,11 @@ window.BR_STATE={
     },
     {
       "d": "2026-12-09",
-      "last": 448,
-      "taken": 415,
+      "last": 451,
+      "taken": 418,
       "appts": 22,
       "provisional": true,
-      "source": "Noon HDB unit capture; queue 448 inferred lower bound assuming six new unavailable units are bookings, not confirmed. Scheduled end 464."
+      "source": "12:14 HDB capture; queue 451 inferred lower bound assuming nine new unavailable units are bookings. Scheduled end 464."
     }
   ],
   "blockHistory": [
@@ -527,9 +528,9 @@ window.BR_STATE={
     },
     {
       "d": "2026-12-09",
-      "src": "Noon HDB capture; individual rows",
+      "src": "12:14 HDB capture; estate counter matches",
       "taken": {
-        "200A": 64,
+        "200A": 67,
         "200B": 35,
         "201A": 96,
         "201B": 84,
@@ -5343,11 +5344,14 @@ window.BR_STATE={
         "200A-111-21",
         "200A-109-20",
         "200A-111-20",
+        "200A-109-19",
         "200A-111-19",
         "200A-111-18",
         "200A-111-17",
         "200A-111-16",
         "200A-111-15",
+        "200A-111-14",
+        "200A-111-13",
         "200A-113-13",
         "200A-111-12",
         "200A-111-11",

@@ -7,7 +7,7 @@ window.BR_STATE={
     "minFloor": 12,
     "lastChecked": "2026-12-09T12:14:49+08:00",
     "unitsAsOf": "2026-12-09",
-    "note": "9 Dec 12:14 SGT HDB capture: 418 unavailable and 570 available across all 988 rows, matching estate counter. Nine newly unavailable since 8 Dec; latest three are 200A #19-109, #14-111 and #13-111. Queue progress unconfirmed; 451 is an inferred lower bound (442 confirmed plus nine newly unavailable, assuming bookings). Scheduled end 464 is not completed progress. Forecast conditional on that estimate. Latest captured quotas C/M/IO: 200A 83/37/17, 200B 123/37/19, 201A 78/33/12, 201B 72/32/16, 204A 59/30/15, 204B 61/27/6.",
+    "note": "9 Dec 12:14 SGT HDB capture: 418 unavailable and 570 available across all 988 rows, matching estate counter. Nine newly unavailable since 8 Dec; latest three are 200A #19-109, #14-111 and #13-111. Queue progress unconfirmed; 451 is an inferred lower bound (442 confirmed plus nine newly unavailable, assuming bookings). Scheduled end 464 is not completed progress. Forecast conditional on that estimate. Latest captured quotas C/M/IO: 200A 83/37/17, 200B 123/37/19, 201A 78/33/12, 201B 72/32/16, 204A 59/30/15, 204B 61/27/6. Community spreadsheet last modified 13:44 SGT on 9 Dec: all 988 prices and statuses match the 12:14 HDB capture (418 booked/unavailable, 570 available). Today's completed queue and dropout totals remain unreported; sheet may lag actual selections.",
     "targetStacks": [
       "200A-111",
       "200A-109",
@@ -137,7 +137,8 @@ window.BR_STATE={
           "IO": 6
         }
       }
-    }
+    },
+    "sheetAsOf": "2026-12-09T13:44:10.965+08:00"
   },
   "queueLog": [
     {
